@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Competitor;
+use App\Models\CompetitorProTracker;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -19,6 +20,95 @@ class CompetitorController extends Controller
         $competitors = Competitor::first();
         $users = User::all();
         return view('payments.competitorpro', compact('competitors', 'users'));
+    }
+
+    public function startCompetitorProTracking(Request $request)
+    {
+        $validated = $request->validate([
+            'ad' => 'required|array',
+            'ad.id' => 'required',
+            'ad.price' => 'nullable|numeric',
+            'ad.priceType' => 'nullable|integer',
+            'ad.premium' => 'nullable|numeric',
+            'ad.minAmount' => 'required|numeric',
+            'ad.maxAmount' => 'required|numeric',
+            'ad.paymentTerms' => 'nullable|array',
+            'ad.tradingPreferenceSet' => 'nullable|array',
+            'ad.tokenId' => 'nullable',
+            'ad.currencyId' => 'nullable',
+            'ad.remark' => 'nullable|string',
+            'ad.quantity' => 'nullable',
+            'ad.lastQuantity' => 'nullable',
+            'ad.paymentPeriod' => 'nullable|integer|min:1',
+            'merchant_id' => 'required|in:TOPPER-BTC',
+            'merchant_name' => 'required|string|max:100',
+            'plus_mode' => 'required|boolean',
+            'timer_ms' => 'required|integer|between:60000,420000',
+            'topper_interval_ms' => 'required|integer|between:200,10000',
+        ]);
+
+        $ad = $validated['ad'];
+        $paymentTerms = collect($ad['paymentTerms'] ?? [])
+            ->filter(fn ($term) => is_array($term) && !empty($term['id']))
+            ->map(fn ($term) => ['id' => (string) $term['id']])
+            ->values()
+            ->all();
+
+        $payload = [
+            'id' => $ad['id'],
+            'price' => $ad['price'] ?? null,
+            'priceType' => $ad['priceType'] ?? 0,
+            'premium' => $ad['premium'] ?? 0,
+            'minAmount' => $ad['minAmount'],
+            'maxAmount' => $ad['maxAmount'],
+            'paymentTerms' => $paymentTerms,
+            'tradingPreferenceSet' => $ad['tradingPreferenceSet'] ?? [],
+            'paymentPeriod' => $ad['paymentPeriod'] ?? 15,
+            'quantity' => $ad['quantity'] ?? null,
+            'lastQuantity' => $ad['lastQuantity'] ?? null,
+            'remark' => $ad['remark'] ?? '',
+            'tokenId' => $ad['tokenId'] ?? null,
+            'currencyId' => $ad['currencyId'] ?? null,
+        ];
+
+        $tracker = CompetitorProTracker::updateOrCreate(
+            ['user_id' => $request->user()->id],
+            [
+                'ad_payload' => $payload,
+                'merchant_id' => $validated['merchant_id'],
+                'merchant_name' => $validated['merchant_name'],
+                'tracking' => true,
+                'plus_mode' => $validated['plus_mode'],
+                'timer_ms' => $validated['timer_ms'],
+                'topper_interval_ms' => $validated['topper_interval_ms'],
+                'last_merchant_price' => $ad['price'] ?? null,
+                'last_successful_update_at' => now(),
+                'status' => 'Tracking active',
+                'last_error' => null,
+            ]
+        );
+
+        return response()->json(['tracker' => $tracker]);
+    }
+
+    public function stopCompetitorProTracking(Request $request)
+    {
+        $tracker = CompetitorProTracker::where('user_id', $request->user()->id)->first();
+        if ($tracker) {
+            $tracker->update([
+                'tracking' => false,
+                'status' => 'Stopped',
+            ]);
+        }
+
+        return response()->json(['status' => 'stopped']);
+    }
+
+    public function competitorProTrackingStatus(Request $request)
+    {
+        $tracker = CompetitorProTracker::where('user_id', $request->user()->id)->first();
+
+        return response()->json(['tracker' => $tracker]);
     }
 
     public function switchmerchant()

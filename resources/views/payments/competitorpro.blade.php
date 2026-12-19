@@ -170,6 +170,9 @@
         const API_URL = "{{ auth()->user()->api_url }}";
         const API_KEY = "{{ auth()->user()->bybit_api_key }}";
         const API_SECRET = "{{ auth()->user()->bybit_api_secret }}";
+        const TRACKING_START_URL = "{{ route('dashboard.competitorpro.tracking.start') }}";
+        const TRACKING_STOP_URL = "{{ route('dashboard.competitorpro.tracking.stop') }}";
+        const TRACKING_STATUS_URL = "{{ route('dashboard.competitorpro.tracking.status') }}";
 
         const competitorAdsSelect = document.getElementById('competitorAdsSelect');
         const merchantSelect = document.getElementById('merchantSelect');
@@ -214,6 +217,8 @@
         let updatingAd = false;
         let targetAdPrice = null;
         let plusFetching = false;
+        let serverTracking = false;
+        let currentServerTracker = null;
 
         // Abort controller for the in-flight /ad-price-limit request, so an
         // update can stop it immediately instead of racing it (rate limits).
@@ -243,6 +248,105 @@
             t.innerHTML = message;
             t.className = `app-toast show ${type}`;
             setTimeout(() => { t.className = 'app-toast'; }, 3000);
+        }
+
+        function trackingRequestOptions(method = 'GET', body = null) {
+            const options = {
+                method,
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                }
+            };
+            if (body !== null) {
+                options.headers['Content-Type'] = 'application/json';
+                options.body = JSON.stringify(body);
+            }
+            return options;
+        }
+
+        async function refreshServerTracker() {
+            const response = await fetch(TRACKING_STATUS_URL, trackingRequestOptions());
+            if (!response.ok) throw new Error('Unable to read tracking status.');
+
+            const { tracker } = await response.json();
+            if (!tracker) return;
+
+            currentServerTracker = tracker;
+            const ad = tracker.ad_payload;
+            competitorAd = ad;
+            competitorAdsSelect.value = String(ad.id);
+            document.getElementById('adId').value = ad.id;
+            selectedToken = ad.tokenId;
+            selectedCurrency = ad.currencyId;
+            renderAdPanel(ad);
+
+            selectedMerchantId = tracker.merchant_id;
+            selectedMerchantName = tracker.merchant_name;
+            plusModeToggle.checked = Boolean(tracker.plus_mode);
+            plusTimer.value = String(tracker.timer_ms);
+            plusModeToggle.disabled = Boolean(tracker.tracking);
+            plusTimer.disabled = Boolean(tracker.tracking);
+            topperIntervalSlider.value = String(tracker.topper_interval_ms / 1000);
+            topperIntervalSec = tracker.topper_interval_ms / 1000;
+            topperIntervalLabel.innerHTML = `${topperIntervalSec.toFixed(1)} sec`;
+
+            if (tracker.last_successful_update_at) {
+                lastSuccessfulUpdateTime = new Date(tracker.last_successful_update_at).getTime();
+            }
+
+            if (tracker.tracking) {
+                serverTracking = true;
+                topperMerchant.price = tracker.last_merchant_price ?? ad.price ?? 'Loading...';
+                competitors = [{ ...topperMerchant }];
+                renderCompetitors();
+                merchantSelect.value = tracker.merchant_id;
+                document.getElementById('merchantName').innerHTML = tracker.merchant_name;
+                document.getElementById('merchantPrice').innerHTML = tracker.last_merchant_price ?? '---';
+                trackingToggleBtn.disabled = false;
+                trackingToggleBtn.className = 'btn btn-danger fw-bold flex-grow-1';
+                trackingToggleBtn.innerHTML = '<i class="bi bi-stop-fill"></i> Stop';
+                competitorAdsSelect.disabled = true;
+                merchantSelect.disabled = true;
+                topperIntervalSlider.disabled = true;
+                marketIntervalSlider.disabled = true;
+            } else {
+                serverTracking = false;
+                document.getElementById('trackingStatus').innerHTML = tracker.status || 'Stopped';
+                topperMerchant.price = tracker.last_merchant_price ?? ad.price ?? 'Loading...';
+                competitors = [{ ...topperMerchant }];
+                renderCompetitors();
+                merchantSelect.value = tracker.merchant_id;
+                document.getElementById('merchantName').innerHTML = tracker.merchant_name;
+                document.getElementById('merchantPrice').innerHTML = topperMerchant.price;
+                trackingToggleBtn.disabled = false;
+                trackingToggleBtn.className = 'btn btn-success fw-bold flex-grow-1';
+                trackingToggleBtn.innerHTML = '<i class="bi bi-play-fill"></i> Start';
+                competitorAdsSelect.disabled = false;
+                merchantSelect.disabled = false;
+                topperIntervalSlider.disabled = false;
+                marketIntervalSlider.disabled = false;
+            }
+        }
+
+        async function pollServerTracker() {
+            try {
+                await refreshServerTracker();
+                const tracker = currentServerTracker;
+                if (!tracker) return;
+
+                document.getElementById('trackingStatus').textContent = tracker.last_error
+                    ? `${tracker.status}: ${tracker.last_error}`
+                    : tracker.status;
+                if (tracker.last_merchant_price !== null) {
+                    document.getElementById('merchantPrice').innerHTML = tracker.last_merchant_price;
+                    topperMerchant.price = tracker.last_merchant_price;
+                }
+            } catch (e) {
+                if (serverTracking) {
+                    document.getElementById('trackingStatus').innerHTML = 'Status unavailable; server tracking may still be running.';
+                }
+            }
         }
 
         /*
@@ -346,6 +450,7 @@
                         </option>
                     `;
                 });
+                await refreshServerTracker();
             } catch (e) {
                 console.log(e);
                 toast('Failed to load advertisements.', 'error');
@@ -378,6 +483,7 @@
         }
 
         competitorAdsSelect.addEventListener('change', async function () {
+            if (serverTracking) return;
             const ad = adsData.find(x => String(x.id) === String(this.value));
 
             competitorAd = ad || null;
@@ -410,6 +516,7 @@
         |------------------------------------------------------------------------
         */
         async function fetchTopperPrice() {
+            if (serverTracking) return;
             const ad = activeAd();
             if (!ad) return;
 
@@ -461,7 +568,7 @@
                         topperOption.innerHTML = `⭐ | TOPPER-BTC | ${topperMerchant.price}`;
                     }
 
-                    if (tracking && selectedMerchantId === 'TOPPER-BTC') {
+                    if (!serverTracking && tracking && selectedMerchantId === 'TOPPER-BTC') {
                         if (plusModeToggle && plusModeToggle.checked) {
                             trackMerchantPlus();
                         } else {
@@ -549,45 +656,50 @@
          |  START / STOP TRACKING TOGGLE
          ===================================================================== */
         trackingToggleBtn.addEventListener('click', async function () {
-            if (!selectedMerchantId) {
+            if (!serverTracking && !selectedMerchantId) {
                 toast('Select a merchant first.', 'error');
                 return;
             }
 
-            if (!activeAd()) {
+            if (!serverTracking && !activeAd()) {
                 toast(adMissingMessage(), 'error');
                 return;
             }
 
-            if (!tracking) {
-                // Start tracking
-                tracking = true;
-                paused = false;
-                lastSuccessfulUpdateTime = Date.now();
-
-                trackingToggleBtn.className = 'btn btn-danger fw-bold flex-grow-1';
-                trackingToggleBtn.innerHTML = '<i class="bi bi-stop-fill"></i> Stop';
-                document.getElementById('trackingStatus').innerHTML = 'Tracking Active';
-
-                const merchant = competitors.find(x => String(x.id) === String(selectedMerchantId));
-                const currentPrice = merchant ? parseFloat(merchant.price) : referencePrice;
-
-                if (!isNaN(currentPrice)) {
-                    lastMerchantPrice = currentPrice;
-                    await updateAdPrice(currentPrice);
+            try {
+                if (serverTracking) {
+                    const response = await fetch(TRACKING_STOP_URL, trackingRequestOptions('POST', {}));
+                    if (!response.ok) throw new Error('Unable to stop server tracking.');
+                    serverTracking = false;
+                    trackingToggleBtn.className = 'btn btn-success fw-bold flex-grow-1';
+                    trackingToggleBtn.innerHTML = '<i class="bi bi-play-fill"></i> Start';
+                    competitorAdsSelect.disabled = false;
+                    merchantSelect.disabled = false;
+                    topperIntervalSlider.disabled = false;
+                    marketIntervalSlider.disabled = false;
+                    document.getElementById('trackingStatus').innerHTML = 'Stopped';
+                    toast('Background tracking stopped.', 'error');
+                    await pollServerTracker();
+                    return;
                 }
 
-                toast(`Tracking started for ${selectedMerchantName}`);
-            } else {
-                // Stop tracking
-                tracking = false;
-                paused = true;
+                const response = await fetch(TRACKING_START_URL, trackingRequestOptions('POST', {
+                    ad: activeAd(),
+                    merchant_id: selectedMerchantId,
+                    merchant_name: selectedMerchantName,
+                    plus_mode: plusModeToggle.checked,
+                    timer_ms: activeTimerMs(),
+                    topper_interval_ms: Math.round(topperIntervalSec * 1000)
+                }));
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.message || 'Unable to start server tracking.');
+                }
 
-                trackingToggleBtn.className = 'btn btn-success fw-bold flex-grow-1';
-                trackingToggleBtn.innerHTML = '<i class="bi bi-play-fill"></i> Start';
-                document.getElementById('trackingStatus').innerHTML = 'Stopped';
-
-                toast('Tracking stopped.', 'error');
+                await pollServerTracker();
+                toast(`Background tracking started for ${selectedMerchantName}`);
+            } catch (e) {
+                toast(e.message || 'Unable to change tracking state.', 'error');
             }
         });
 
@@ -887,9 +999,12 @@
 
         // 3. Visual Countdown Timer UI Loop every 1 second
         setInterval(() => {
-            if (tracking && selectedMerchantId && plusModeToggle && plusModeToggle.checked) {
+            if (serverTracking && currentServerTracker && plusModeToggle && plusModeToggle.checked) {
                 const plusTimerMs = activeTimerMs();
-                const timeSinceLastUpdate = Date.now() - lastSuccessfulUpdateTime;
+                const updateTime = currentServerTracker.last_successful_update_at
+                    ? new Date(currentServerTracker.last_successful_update_at).getTime()
+                    : lastSuccessfulUpdateTime;
+                const timeSinceLastUpdate = Date.now() - updateTime;
                 const timeLeft = Math.max(0, plusTimerMs - timeSinceLastUpdate);
 
                 if (timeLeft > 0) {
@@ -903,6 +1018,8 @@
                 countdownEl.innerHTML = '---';
             }
         }, 1000);
+
+        setInterval(pollServerTracker, 2000);
 
     });
 </script>

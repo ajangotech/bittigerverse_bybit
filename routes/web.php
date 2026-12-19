@@ -55,6 +55,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard/competitor', [CompetitorController::class, 'competitor'])->name('dashboard.competitor');
 
     Route::get('/dashboard/competitorpro', [CompetitorController::class, 'competitorpro'])->name('dashboard.competitorpro');
+    Route::post('/dashboard/competitorpro/tracking/start', [CompetitorController::class, 'startCompetitorProTracking'])
+        ->name('dashboard.competitorpro.tracking.start');
+    Route::post('/dashboard/competitorpro/tracking/stop', [CompetitorController::class, 'stopCompetitorProTracking'])
+        ->name('dashboard.competitorpro.tracking.stop');
+    Route::get('/dashboard/competitorpro/tracking/status', [CompetitorController::class, 'competitorProTrackingStatus'])
+        ->name('dashboard.competitorpro.tracking.status');
 
     Route::get('/dashboard/switchmerchant', [CompetitorController::class, 'switchmerchant'])->name('dashboard.switchmerchant');
 
