@@ -59,14 +59,3 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
 # bybit-telegram-api
 # bittigerverse_bybit
-
-## Competitor Pro background tracking
-
-Competitor Pro tracking is stored in the application database and runs in a Laravel worker, so closing the dashboard or losing the browser connection does not stop it. The latest TOPPER quote is refreshed and persisted separately from the last price applied to the ad. The selected ad, Plus mode, timer, and polling interval can be changed while tracking; changes are saved to the active tracker. Run the migrations and keep one worker running on the application server:
-
-```sh
-php artisan migrate --force
-php artisan competitor-pro:work
-```
-
-For production, run `php artisan competitor-pro:work` under a process manager such as Supervisor or systemd with automatic restart enabled. The worker resumes active trackers from the database after a restart. API/network failures are recorded in the tracker status and retried; the application server itself must remain running and have connectivity to the configured API/Bybit for updates to complete.
