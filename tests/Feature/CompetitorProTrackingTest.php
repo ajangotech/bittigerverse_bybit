@@ -99,9 +99,95 @@ class CompetitorProTrackingTest extends TestCase
         $tracker->refresh();
         $this->assertSame('110', $tracker->ad_payload['price']);
         $this->assertEquals(110, (float) $tracker->last_merchant_price);
+        $this->assertEquals(110, (float) $tracker->latest_topper_price);
         $this->assertSame('Timer resync', $tracker->status);
         Http::assertSent(fn ($request) => str_ends_with($request->url(), '/update-ad')
             && $request['id'] === 'ad-123'
             && $request['price'] === '110');
+    }
+
+    public function test_background_refresh_stores_latest_topper_quote_without_lowering_the_ad(): void
+    {
+        Http::fake([
+            '*/ad-price-limit' => Http::response(['price' => '95'], 200),
+        ]);
+
+        $user = User::create([
+            'first_name' => 'Test',
+            'last_name' => 'Trader',
+            'email' => 'refresh@example.test',
+            'password' => 'password',
+            'api_url' => 'https://api.example.test/api',
+            'bybit_api_key' => 'test-key',
+            'bybit_api_secret' => 'test-secret',
+        ]);
+        $tracker = CompetitorProTracker::create([
+            'user_id' => $user->id,
+            'ad_payload' => [
+                'id' => 'ad-123',
+                'price' => '100',
+                'minAmount' => '10',
+                'maxAmount' => '500',
+            ],
+            'tracking' => true,
+            'plus_mode' => false,
+            'timer_ms' => 180000,
+            'topper_interval_ms' => 1000,
+            'last_merchant_price' => '100',
+        ]);
+
+        app(CompetitorProTrackingService::class)->tick($tracker);
+
+        $tracker->refresh();
+        $this->assertEquals(95, (float) $tracker->latest_topper_price);
+        $this->assertEquals(100, (float) $tracker->last_merchant_price);
+        $this->assertSame('100', $tracker->ad_payload['price']);
+        Http::assertSentCount(1);
+    }
+
+    public function test_active_tracker_can_switch_ads_and_settings_without_stopping(): void
+    {
+        $user = User::create([
+            'first_name' => 'Test',
+            'last_name' => 'Trader',
+            'email' => 'settings@example.test',
+            'password' => 'password',
+            'api_url' => 'https://api.example.test/api',
+            'bybit_api_key' => 'test-key',
+            'bybit_api_secret' => 'test-secret',
+        ]);
+        CompetitorProTracker::create([
+            'user_id' => $user->id,
+            'ad_payload' => [
+                'id' => 'ad-123',
+                'price' => '100',
+                'minAmount' => '10',
+                'maxAmount' => '500',
+            ],
+            'tracking' => true,
+            'plus_mode' => false,
+            'timer_ms' => 180000,
+            'topper_interval_ms' => 1000,
+            'last_merchant_price' => '100',
+        ]);
+
+        $response = $this->actingAs($user)->postJson(route('dashboard.competitorpro.tracking.config'), [
+            'ad' => [
+                'id' => 'ad-456',
+                'price' => '120',
+                'minAmount' => '20',
+                'maxAmount' => '600',
+            ],
+            'plus_mode' => true,
+            'timer_ms' => 60000,
+            'topper_interval_ms' => 2000,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('tracker.tracking', true)
+            ->assertJsonPath('tracker.ad_payload.id', 'ad-456')
+            ->assertJsonPath('tracker.plus_mode', true)
+            ->assertJsonPath('tracker.timer_ms', 60000)
+            ->assertJsonPath('tracker.topper_interval_ms', 2000);
     }
 }

@@ -18,6 +18,7 @@ class CompetitorProTracker extends Model
         'topper_interval_ms',
         'last_price_check_at',
         'last_merchant_price',
+        'latest_topper_price',
         'last_successful_update_at',
         'status',
         'last_error',

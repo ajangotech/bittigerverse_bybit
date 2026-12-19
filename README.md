@@ -62,7 +62,7 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ## Competitor Pro background tracking
 
-Competitor Pro tracking is stored in the application database and runs in a Laravel worker, so closing the dashboard or losing the browser connection does not stop it. Its selected TOPPER polling interval and timer settings are persisted with the ad. Run the migration and keep one worker running on the application server:
+Competitor Pro tracking is stored in the application database and runs in a Laravel worker, so closing the dashboard or losing the browser connection does not stop it. The latest TOPPER quote is refreshed and persisted separately from the last price applied to the ad. The selected ad, Plus mode, timer, and polling interval can be changed while tracking; changes are saved to the active tracker. Run the migrations and keep one worker running on the application server:
 
 ```sh
 php artisan migrate --force

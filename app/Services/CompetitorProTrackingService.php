@@ -50,6 +50,11 @@ class CompetitorProTrackingService
         }
 
         $price = (float) $price;
+        $tracker->refresh();
+        if (!$tracker->tracking || $tracker->ad_payload !== $ad) {
+            return;
+        }
+
         $lastPrice = $tracker->last_merchant_price === null
             ? (float) ($ad['price'] ?? 0)
             : (float) $tracker->last_merchant_price;
@@ -58,6 +63,7 @@ class CompetitorProTrackingService
             && $tracker->last_successful_update_at->copy()->addMilliseconds($tracker->timer_ms)->isPast();
 
         $tracker->forceFill([
+            'latest_topper_price' => $price,
             'last_error' => null,
             'status' => $timerExpired ? 'Timer expired; syncing price' : "At limit ({$lastPrice})",
         ])->save();
@@ -67,9 +73,8 @@ class CompetitorProTrackingService
                 $tracker,
                 $credentials,
                 $baseUrl,
+                $ad,
                 $price,
-                $timerExpired ? 100 : 200,
-                $timerExpired ? 'Timer resync' : 'Tracking price increase'
             );
         }
     }
@@ -78,13 +83,22 @@ class CompetitorProTrackingService
         CompetitorProTracker $tracker,
         array $credentials,
         string $baseUrl,
-        float $price,
-        int $retryDelayMs,
-        string $status
+        array $ad,
+        float $price
     ): void {
         while (true) {
             $tracker->refresh();
-            if (!$tracker->tracking) {
+            if (!$tracker->tracking || $tracker->ad_payload !== $ad) {
+                return;
+            }
+
+            $lastPrice = $tracker->last_merchant_price === null
+                ? (float) ($ad['price'] ?? 0)
+                : (float) $tracker->last_merchant_price;
+            $timerExpired = $tracker->plus_mode
+                && $tracker->last_successful_update_at
+                && $tracker->last_successful_update_at->copy()->addMilliseconds($tracker->timer_ms)->isPast();
+            if ($price <= $lastPrice && !$timerExpired) {
                 return;
             }
 
@@ -92,7 +106,7 @@ class CompetitorProTrackingService
                 $response = Http::acceptJson()
                     ->timeout(10)
                     ->post($baseUrl . '/update-ad', array_merge(
-                        $tracker->ad_payload,
+                        $ad,
                         $credentials,
                         ['price' => (string) $price]
                     ));
@@ -100,13 +114,18 @@ class CompetitorProTrackingService
                 $data = $response->json() ?? [];
                 $apiCode = $data['retCode'] ?? $data['ret_code'] ?? 0;
                 if ($response->successful() && empty($data['error']) && (int) $apiCode === 0) {
+                    $tracker->refresh();
+                    if (!$tracker->tracking || $tracker->ad_payload !== $ad) {
+                        return;
+                    }
+
                     $adPayload = $tracker->ad_payload;
                     $adPayload['price'] = (string) $price;
                     $tracker->forceFill([
                         'ad_payload' => $adPayload,
                         'last_merchant_price' => $price,
                         'last_successful_update_at' => now(),
-                        'status' => $status,
+                        'status' => $timerExpired ? 'Timer resync' : 'Tracking price increase',
                         'last_error' => null,
                     ])->save();
 
@@ -120,12 +139,17 @@ class CompetitorProTrackingService
                 $error = $exception->getMessage();
             }
 
+            $tracker->refresh();
+            if (!$tracker->tracking || $tracker->ad_payload !== $ad) {
+                return;
+            }
+
             $tracker->forceFill([
                 'status' => 'Update failed; retrying',
                 'last_error' => $error,
             ])->save();
 
-            usleep($retryDelayMs * 1000);
+            usleep(($timerExpired ? 100 : 200) * 1000);
         }
     }
 }
