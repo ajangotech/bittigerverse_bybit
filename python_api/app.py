@@ -164,6 +164,11 @@ def update_ad(data):
             paymentPeriod=int(data.get("paymentPeriod", 15)),
         )
 
+        if isinstance(result, dict) and not result.get("error"):
+            ad_id = data.get("id")
+            _price_limit_cache.pop(ad_id, None)
+            _price_limit_cache.pop(str(ad_id), None)
+
         return jsonify(result)
 
     except Exception as e:

@@ -381,6 +381,7 @@
             competitorAd = ad || null;
 
             resetMerchantTrackingState();
+            abortTopperRequest();
 
             if (!ad) {
                 document.getElementById('adId').value = '';
@@ -397,7 +398,8 @@
 
             renderAdPanel(competitorAd);
 
-            fetchTopperPrice();
+            topperMerchant.price = 'Loading...';
+            await fetchTopperPrice();
             await fetchCompetitors();
         });
 
@@ -410,6 +412,7 @@
         async function fetchTopperPrice() {
             const ad = activeAd();
             if (!ad) return;
+            const requestedAdId = String(ad.id);
 
             // Pause while an /update-ad request runs or during its 3s cooldown
             if (updatingAd || isTopperCoolingDown()) return;
@@ -444,6 +447,7 @@
                 });
 
                 const data = await res.json();
+                if (String(activeAd()?.id) !== requestedAdId) return;
 
                 if (data && data.price) {
                     topperMerchant.price = parseFloat(data.price);
@@ -457,6 +461,12 @@
                     if (topperOption) {
                         topperOption.dataset.price = topperMerchant.price;
                         topperOption.innerHTML = `⭐ | TOPPER-BTC | ${topperMerchant.price}`;
+                    }
+
+                    if (selectedMerchantId === 'TOPPER-BTC') {
+                        referencePrice = topperMerchant.price;
+                        lastMerchantPrice = topperMerchant.price;
+                        document.getElementById('merchantPrice').innerHTML = topperMerchant.price;
                     }
 
                     if (tracking && selectedMerchantId === 'TOPPER-BTC') {
@@ -721,21 +731,31 @@
                         const freshPrice = await fetchTopperPriceDirect();
 
                         if (freshPrice !== null && !isNaN(freshPrice)) {
+                            const previousLimit = lastMerchantPrice;
                             lastMerchantPrice = freshPrice;
-                            if (freshPrice > lastMerchantPrice) {
+                            if (freshPrice > previousLimit) {
                                 document.getElementById('trackingStatus').innerHTML = `<span class="text-success fw-bold">Re-fetched! Syncing to ${freshPrice}</span>`;
                             } else {
                                 document.getElementById('trackingStatus').innerHTML = `<span class="text-success fw-bold">Timer Resync to ${freshPrice}</span>`;
                             }
+
+                            // Keep the merchant dropdown/panel aligned with the
+                            // fresh market limit and re-apply the selection.
+                            merchantSelect.value = 'TOPPER-BTC';
+                            referencePrice = freshPrice;
+                            document.getElementById('merchantPrice').innerHTML = freshPrice;
+
+                            lastSuccessfulUpdateTime = Date.now();
                             await updateAdPrice(freshPrice);
+                        } else {
+                            document.getElementById('trackingStatus').innerHTML =
+                                '<span class="text-warning fw-bold">Timer expired; retrying fresh TOPPER price...</span>';
                         }
                     } catch (e) {
                         console.log("Failed to re-fetch Topper limit on timer expiry:", e);
                     } finally {
                         plusFetching = false;
                     }
-
-                    lastSuccessfulUpdateTime = Date.now();
                     return;
                 }
 
