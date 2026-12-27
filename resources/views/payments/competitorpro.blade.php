@@ -797,7 +797,8 @@
                 return;
             }
 
-            targetAdPrice = newPrice;
+            const normalizedTarget = Number(newPrice);
+            targetAdPrice = normalizedTarget;
             if (updatingAd) return;
             updatingAd = true;
 
@@ -817,12 +818,12 @@
                 // A newer price target superseded this one — adopt it and
                 // keep retrying. Do NOT release the update lock or start the
                 // cooldown, since the ad has not been successfully updated yet.
-                if (targetAdPrice !== newPrice) {
-                    newPrice = targetAdPrice;
+                if (Number(targetAdPrice) !== Number(newPrice)) {
+                    newPrice = Number(targetAdPrice);
                 }
 
                 // Skip if the price hasn't changed since the last successful write
-                if (lastUpdatedPrice === newPrice) {
+                if (lastUpdatedPrice === Number(newPrice)) {
                     finishUpdate();
                     return;
                 }
@@ -834,7 +835,7 @@
                     return;
                 }
 
-                const priceToUpdate = targetAdPrice;
+                const priceToUpdate = Number(targetAdPrice);
                 const payload = {
                     ...currentAd,
                     price: priceToUpdate,
@@ -850,8 +851,23 @@
                     });
 
                     const result = await res.json();
+                    const explicitCode = result?.ret_code ?? result?.retCode ?? result?.code;
+                    const normalizedCode = explicitCode === undefined || explicitCode === null
+                        ? null
+                        : String(explicitCode).trim().toLowerCase();
+                    const explicitFailureCode =
+                        explicitCode !== undefined &&
+                        explicitCode !== null &&
+                        !['0', 'ok', 'success'].includes(normalizedCode) &&
+                        (Number.isNaN(Number(explicitCode)) || Number(explicitCode) !== 0);
+                    const explicitStatus = result?.status;
+                    const explicitStatusFailure =
+                        explicitStatus === false ||
+                        explicitStatus === 'false' ||
+                        (typeof explicitStatus === 'string' &&
+                            ['failed', 'error'].includes(explicitStatus.toLowerCase()));
 
-                    if (res.ok && !result.error) {
+                    if (res.ok && !result?.error && !explicitFailureCode && !explicitStatusFailure) {
                         currentAd.price = priceToUpdate;
                         lastUpdatedPrice = priceToUpdate;
                         document.getElementById('currentPrice').innerHTML = priceToUpdate;
@@ -860,8 +876,14 @@
                         finishUpdate();
                         return;
                     } else {
-                        // Failed — retry in 0.2 seconds until it updates
-                        toast(`Update failed, retrying in 0.1s...`, 'error');
+                        const apiError =
+                            result?.error ||
+                            result?.ret_msg ||
+                            result?.retMsg ||
+                            result?.message ||
+                            `HTTP ${res.status}`;
+                        console.error('Ad update failed:', apiError, result);
+                        toast(`Update failed (${apiError}), retrying in 0.1s...`, 'error');
                         await sleep(retryDelay);
                     }
                 } catch (e) {
