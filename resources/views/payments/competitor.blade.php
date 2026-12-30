@@ -229,8 +229,8 @@
                     <h5 class="fw-bold mb-4">
 
                         Competitor
-
                         <i class="bi bi-person-badge"></i>
+                        <span class="badge ms-2" style="background:#EDF4FF;color:#3977C7;">Market Competitors</span>
 
                     </h5>
 

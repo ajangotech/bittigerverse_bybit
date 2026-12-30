@@ -1,128 +1,122 @@
 @extends('layouts.app')
 
 @section('content')
-
 <div id="toast" class="app-toast"></div>
 
+@push('styles')
 <style>
-    .app-toast {
-        position: fixed;
-        right: 30px;
-        bottom: 30px;
-        z-index: 9999;
-        padding: 15px 20px;
-        border-radius: 10px;
-        color: #fff;
-        opacity: 0;
-        transition: .3s;
-        background: #111;
+    .competitor-pro-hero {
+        display:flex; align-items:center; justify-content:space-between; gap:20px;
+        min-height:132px; padding:24px 28px; margin-bottom:24px;
+        border-radius:18px; color:#fff;
+        background:linear-gradient(125deg,#202939 0%,#30394a 62%,#4a3a24 100%);
     }
-
-    .app-toast.show {
-        opacity: 1;
-    }
-
-    .app-toast.success {
-        background: #E37216;
-    }
-
-    .app-toast.error {
-        background: #dc3545;
-    }
-
-    .ads-card {
-        border: none;
-        border-radius: 18px;
-        box-shadow: 0 5px 20px rgba(0,0,0,.08);
-    }
-
-    .price-box {
-        font-size: 30px;
-        font-weight: bold;
-        color: #E37216;
-    }
-
-    .plus-panel {
-        background-color: #fffdfa;
-        border: 2px solid #E37216;
-        border-radius: 10px;
-    }
-
-    .interval-panel {
-        background-color: #f8f9fa;
-        border: 1px solid #dee2e6;
-        border-radius: 10px;
+    .competitor-pro-hero h2 { font-size:2rem; letter-spacing:-.04em; margin:0 0 6px; }
+    .competitor-pro-hero p { margin:0; color:#CDD3DD; }
+    .mode-badge { display:inline-flex; align-items:center; gap:7px; padding:7px 10px; border-radius:999px; background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.12); font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.08em; }
+    .mode-badge::before { content:''; width:7px; height:7px; border-radius:50%; background:#F7B17D; box-shadow:0 0 0 4px rgba(247,177,125,.12); }
+    .tracking-card, .ad-card { height:100%; border-radius:16px; overflow:hidden; }
+    .tracking-card .card-header, .ad-card .card-header { min-height:72px; display:flex; align-items:center; justify-content:space-between; padding:16px 20px; background:#fff; border-bottom:1px solid #EEF0F4; }
+    .tracking-card .card-header h5, .ad-card .card-header h5 { margin:0; font-size:1rem; font-weight:800; }
+    .pro-pill { color:#A94E13; background:#FFF1E5; border:1px solid #F8D7BE; }
+    .ad-detail-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .ad-detail { min-height:68px; display:flex; flex-direction:column; justify-content:center; padding:12px 14px; border-radius:12px; border:1px solid #EEF0F4; background:#FAFBFC; }
+    .ad-detail small { color:#8A93A2; margin-bottom:4px; }
+    .ad-detail strong { color:#344054; }
+    .control-panel { border:1px solid #EEF0F4; border-radius:14px; background:#FAFBFC; }
+    .control-panel.live { border-color:#F6D2B4; background:#FFF9F4; }
+    .price-monitor { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; }
+    .price-monitor small { color:#8A93A2; }
+    .price-monitor strong { display:block; font-size:1.75rem; letter-spacing:-.04em; color:#C95D10; }
+    .tracking-state { display:inline-flex; align-items:center; gap:7px; padding:6px 9px; border-radius:999px; color:#667085; background:#F2F4F7; font-size:.72rem; font-weight:800; }
+    .tracking-state::before { content:''; width:7px; height:7px; border-radius:50%; background:currentColor; }
+    .tracking-state.active { color:#168A59; background:#ECFDF3; }
+    .tracking-toggle { min-height:48px; border-radius:12px; font-weight:800; }
+    .plus-panel { border:1px solid #F2C79E; border-radius:14px; background:#FFF9F4; }
+    .interval-panel { border:1px solid #EEF0F4; border-radius:14px; background:#FAFBFC; }
+    .form-range { accent-color:#E37216; }
+    .last-error { max-height:72px; overflow:auto; }
+    @media (max-width:767.98px) {
+        .competitor-pro-hero { align-items:flex-start; flex-direction:column; }
+        .ad-detail-grid { grid-template-columns:1fr; }
     }
 </style>
+@endpush
 
-<div class="container-fluid py-4">
+<div class="container-fluid px-0">
+    <div class="competitor-pro-hero">
+        <div>
+            <div class="mode-badge mb-3">Competitor Pro</div>
+            <h2>TOPPER Price Control</h2>
+            <p>Automatically track the TOPPER limit and keep your selected advertisement synchronized.</p>
+        </div>
+    </div>
+
     <div class="row g-4">
-        <div class="col-md-6">
-            <div class="card ads-card">
+        <div class="col-xl-5">
+            <div class="card ad-card">
+                <div class="card-header">
+                    <h5>My Advertisement</h5>
+                    <span class="badge pro-pill">Updates selected ad</span>
+                </div>
                 <div class="card-body">
-
-                    <h5 class="fw-bold mb-4">
-                        My Advertisements
-                    </h5>
-
-                    <label class="small text-muted mb-1">My Advertisement Ad <span class="text-danger">(the only ad that gets updated)</span>:</label>
+                    <label class="form-label" for="competitorAdsSelect">Select advertisement</label>
                     <select class="form-select form-select-lg mb-4" id="competitorAdsSelect">
-                        <option value="">Loading...</option>
+                        <option value="">Loading advertisements...</option>
                     </select>
 
                     <input type="hidden" id="adId">
-
-                    <div class="border rounded p-3">
-                        <p><b>Active Ad:</b> <span id="activeAdLabel" class="text-danger fw-bold">---</span></p>
-                        <p><b>Pair:</b> <span id="pairText">---</span></p>
-                        <p><b>Current Price:</b> <span id="currentPrice" class="text-success fw-bold">---</span></p>
-                        <p><b>Min:</b> <span id="minText">---</span></p>
-                        <p><b>Max:</b> <span id="maxText">---</span></p>
-                        <p class="mb-0"><b>Status:</b> <span id="statusText">---</span></p>
+                    <div class="ad-detail-grid">
+                        <div class="ad-detail"><small>Active Ad</small><strong id="activeAdLabel">---</strong></div>
+                        <div class="ad-detail"><small>Market</small><strong id="pairText">---</strong></div>
+                        <div class="ad-detail"><small>Current Price</small><strong id="currentPrice" class="text-success">---</strong></div>
+                        <div class="ad-detail"><small>Status</small><strong id="statusText">---</strong></div>
+                        <div class="ad-detail"><small>Minimum</small><strong id="minText">---</strong></div>
+                        <div class="ad-detail"><small>Maximum</small><strong id="maxText">---</strong></div>
                     </div>
-
                 </div>
             </div>
         </div>
 
-        <div class="col-md-6">
-            <div class="card ads-card">
+        <div class="col-xl-7">
+            <div class="card tracking-card">
+                <div class="card-header">
+                    <h5>Competitor Pro Tracking</h5>
+                    <span id="trackingHeaderState" class="tracking-state">Stopped</span>
+                </div>
                 <div class="card-body">
-
-                    <h5 class="fw-bold mb-4">
-                        Competitor Pro
-                        <i class="bi bi-person-badge"></i>
-                    </h5>
-
                     <select class="form-select form-select-lg mb-3" id="merchantSelect">
-                        <option value="">Loading competitors...</option>
+                        <option value="">Select advertisement first</option>
                     </select>
 
-                    <div class="border rounded p-3 mb-3">
-                        <p><b>Merchant:</b> <span id="merchantName">---</span></p>
-                        <p><b>Merchant Price:</b> <span id="merchantPrice" class="text-primary fw-bold">---</span></p>
-                        <p><b>Tracking:</b> <span id="trackingStatus">Stopped</span></p>
-                        <p class="mb-0"><b>Time to Re-edit:</b> <span id="plusCountdownText" class="text-danger fw-bold">---</span></p>
-                    </div>
-
-                    <!-- Start / Stop toggle button -->
-                    <div class="d-flex gap-2 mb-3">
-                        <button type="button" id="trackingToggleBtn" class="btn btn-success fw-bold flex-grow-1" disabled>
-                            <i class="bi bi-play-fill"></i> Start
-                        </button>
-                    </div>
-
-                    <!-- Competitor Plus Panel -->
-                    <div class="p-3 mb-3 plus-panel">
-                        <div class="form-check form-switch mb-2">
-                            <input class="form-check-input" type="checkbox" id="plusModeToggle">
-                            <label class="form-check-label fw-bold text-dark" for="plusModeToggle">
-                                Enable Competitor Plus
-                            </label>
+                    <div class="control-panel live p-3 mb-3">
+                        <div class="price-monitor">
+                            <div>
+                                <small>TOPPER-BTC Limit</small>
+                                <strong id="merchantPrice">---</strong>
+                            </div>
+                            <div class="text-end">
+                                <small class="d-block mb-1">Tracking</small>
+                                <span id="trackingStatus" class="tracking-state">Stopped</span>
+                            </div>
                         </div>
+                        <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+                            <small class="text-muted">Time to re-edit</small>
+                            <strong id="plusCountdownText" class="text-danger">---</strong>
+                        </div>
+                    </div>
 
-                        <label class="small text-muted mb-1">Set Re-edit Timer:</label>
-                        <select class="form-select form-select-sm" id="plusTimer">
+                    <button type="button" id="trackingToggleBtn" class="btn btn-success tracking-toggle w-100 mb-3" disabled>
+                        <i class="bi bi-play-fill me-1"></i> Start Tracking
+                    </button>
+
+                    <div class="plus-panel p-3 mb-3">
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" id="plusModeToggle">
+                            <label class="form-check-label fw-bold" for="plusModeToggle">Enable Competitor Plus</label>
+                        </div>
+                        <label class="form-label small text-muted" for="plusTimer">Re-edit timer</label>
+                        <select class="form-select" id="plusTimer">
                             <option value="60000">1.0 Minutes</option>
                             <option value="90000">1.5 Minutes</option>
                             <option value="120000">2.0 Minutes</option>
@@ -139,909 +133,456 @@
                         </select>
                     </div>
 
-                    <!-- Refresh Intervals Panel -->
-                    <div class="p-3 mb-3 interval-panel">
+                    <div class="interval-panel p-3">
                         <h6 class="fw-bold mb-3">Refresh Intervals</h6>
-
-                        <label class="small text-muted mb-1">TOPPER Price Refresh:</label>
-                        <div class="d-flex align-items-center gap-2 mb-3">
-                            <input type="range" min="0.2" max="10" step="0.1" id="topperIntervalSlider" value="1" class="form-range flex-grow-1">
-                            <span id="topperIntervalLabel" class="fw-bold text-nowrap" style="min-width:70px">1.0 sec</span>
-                        </div>
-
-                        <label class="small text-muted mb-1">Market Price Refresh:</label>
+                        <label class="small text-muted mb-1" for="topperIntervalSlider">TOPPER Price Refresh</label>
                         <div class="d-flex align-items-center gap-2">
-                            <input type="range" min="0.2" max="15" step="0.1" id="marketIntervalSlider" value="3" class="form-range flex-grow-1">
-                            <span id="marketIntervalLabel" class="fw-bold text-nowrap" style="min-width:70px">3.0 sec</span>
+                            <input type="range" min="0.2" max="10" step="0.1" id="topperIntervalSlider" value="1" class="form-range flex-grow-1">
+                            <strong id="topperIntervalLabel" class="text-nowrap" style="min-width:72px">1.0 sec</strong>
                         </div>
                     </div>
 
+                    <div id="lastError" class="last-error small text-danger mt-3 d-none"></div>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-@endsection
-
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', function () {
+    const API_URL = @json(auth()->user()->api_url);
+    const API_KEY = @json(auth()->user()->bybit_api_key);
+    const API_SECRET = @json(auth()->user()->bybit_api_secret);
+    const CSRF = @json(csrf_token());
 
-        const API_URL = "{{ auth()->user()->api_url }}";
-        const API_KEY = "{{ auth()->user()->bybit_api_key }}";
-        const API_SECRET = "{{ auth()->user()->bybit_api_secret }}";
-        const competitorAdsSelect = document.getElementById('competitorAdsSelect');
-        const merchantSelect = document.getElementById('merchantSelect');
-        const plusModeToggle = document.getElementById('plusModeToggle');
-        const plusTimer = document.getElementById('plusTimer');
-        const countdownEl = document.getElementById('plusCountdownText');
+    const adsSelect = document.getElementById('competitorAdsSelect');
+    const merchantSelect = document.getElementById('merchantSelect');
+    const trackingToggleBtn = document.getElementById('trackingToggleBtn');
+    const plusModeToggle = document.getElementById('plusModeToggle');
+    const plusTimer = document.getElementById('plusTimer');
+    const countdownEl = document.getElementById('plusCountdownText');
+    const topperIntervalSlider = document.getElementById('topperIntervalSlider');
+    const topperIntervalLabel = document.getElementById('topperIntervalLabel');
 
-        const trackingToggleBtn = document.getElementById('trackingToggleBtn');
+    let adsData = [];
+    let activeAd = null;
+    let topperPrice = null;
+    let selectedMerchantId = null;
+    let selectedMerchantName = null;
+    let lastMerchantPrice = null;
+    let lastSuccessfulUpdateTime = Date.now();
+    let tracking = false;
+    let updatingAd = false;
+    let targetAdPrice = null;
+    let topperAbortController = null;
+    let topperIntervalId = null;
+    let topperIntervalSec = 1;
+    let plusFetching = false;
 
-        // Refresh interval elements
-        const topperIntervalSlider = document.getElementById('topperIntervalSlider');
-        const topperIntervalLabel = document.getElementById('topperIntervalLabel');
-        const marketIntervalSlider = document.getElementById('marketIntervalSlider');
-        const marketIntervalLabel = document.getElementById('marketIntervalLabel');
+    function toast(message, type = 'success') {
+        const element = document.getElementById('toast');
+        element.innerHTML = escapeHtml(message);
+        element.className = `app-toast show ${type}`;
+        setTimeout(() => element.className = 'app-toast', 3000);
+    }
 
-        let adsData = [];
-        let competitors = [];
+    function escapeHtml(value) {
+        const element = document.createElement('div');
+        element.textContent = String(value);
+        return element.innerHTML;
+    }
 
-        // The single selected ad is used for BOTH price-limit reads and updates.
-        let competitorAd = null;
+    function formatNumber(value) {
+        const number = Number(value);
+        return Number.isFinite(number)
+            ? number.toLocaleString(undefined, { maximumFractionDigits: 8 })
+            : '---';
+    }
 
-        // Special TOPPER-BTC Merchant Object
-        let topperMerchant = {
-            id: 'TOPPER-BTC',
-            nickName: 'TOPPER-BTC',
-            price: 'Loading...'
-        };
+    function setTrackingState(active, label = null) {
+        tracking = active;
+        const trackingStatus = document.getElementById('trackingStatus');
+        const headerState = document.getElementById('trackingHeaderState');
+        trackingStatus.textContent = label || (active ? 'Active' : 'Stopped');
+        trackingStatus.className = active ? 'tracking-state active' : 'tracking-state';
+        headerState.textContent = label || (active ? 'Active' : 'Stopped');
+        headerState.className = active ? 'tracking-state active' : 'tracking-state';
+        trackingToggleBtn.disabled = false;
+        trackingToggleBtn.className = active
+            ? 'btn btn-danger tracking-toggle w-100 mb-3'
+            : 'btn btn-success tracking-toggle w-100 mb-3';
+        trackingToggleBtn.innerHTML = active
+            ? '<i class="bi bi-stop-fill me-1"></i> Stop Tracking'
+            : '<i class="bi bi-play-fill me-1"></i> Start Tracking';
+    }
 
-        let lastSuccessfulUpdateTime = Date.now();
-
-        let selectedMerchantId = null;
-        let selectedMerchantName = null;
-
-        let referencePrice = null;
-        let lastMerchantPrice = null;
-
-        let selectedToken = null;
-        let selectedCurrency = null;
-
-        let tracking = false;
-        let paused = false;
-        let updatingAd = false;
-        let targetAdPrice = null;
-        let plusFetching = false;
-
-        async function competitorProRequest(url, payload = null) {
-            const options = {
-                method: payload === null ? 'GET' : 'POST',
-                headers: {
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                }
-            };
-            if (payload !== null) {
-                options.headers['Content-Type'] = 'application/json';
-                options.body = JSON.stringify(payload);
-            }
-            const response = await fetch(url, options);
-            const data = await response.json();
-            if (!response.ok) {
-                throw new Error(data.message || data.error || 'Competitor Pro request failed.');
-            }
-            return data;
+    function renderAd(ad) {
+        if (!ad) {
+            document.getElementById('activeAdLabel').textContent = '---';
+            document.getElementById('pairText').textContent = '---';
+            document.getElementById('currentPrice').textContent = '---';
+            document.getElementById('statusText').textContent = '---';
+            document.getElementById('minText').textContent = '---';
+            document.getElementById('maxText').textContent = '---';
+            return;
         }
+        document.getElementById('activeAdLabel').textContent = `#${ad.id}`;
+        document.getElementById('pairText').textContent = `${ad.tokenId}/${ad.currencyId}`;
+        document.getElementById('currentPrice').textContent = formatNumber(ad.price);
+        document.getElementById('statusText').textContent = ad.status || '---';
+        document.getElementById('minText').textContent = formatNumber(ad.minAmount);
+        document.getElementById('maxText').textContent = formatNumber(ad.maxAmount);
+    }
 
-        function competitorProPayload() {
-            return {
-                ad_payload: competitorAd || {},
-                merchant_id: selectedMerchantId || 'TOPPER-BTC',
-                merchant_name: selectedMerchantName || 'TOPPER-BTC',
-                plus_mode: Boolean(plusModeToggle?.checked),
-                timer_ms: activeTimerMs(),
-                topper_interval_ms: Math.round((parseFloat(topperIntervalSlider.value) || 1) * 1000),
-                latest_topper_price: Number(topperMerchant.price) || null,
-                last_merchant_price: Number(lastMerchantPrice) || null
-            };
-        }
-
-        async function saveCompetitorProState() {
-            try {
-                await competitorProRequest('/dashboard/competitorpro/save', competitorProPayload());
-            } catch (error) {
-                console.error('Failed to save Competitor Pro state:', error);
-            }
-        }
-
-        // Abort controller for the in-flight /ad-price-limit request, so an
-        // update can stop it immediately instead of racing it (rate limits).
-        let topperAbortController = null;
-
-        // Cooldown: no /ad-price-limit requests until this timestamp.
-        // Set to 3 seconds after every /update-ad completes.
-        const TOPPER_COOLDOWN_MS = 3000;
-        let topperCooldownUntil = 0;
-        let topperCooldownResumeTimer = null;
-
-        function isTopperCoolingDown() {
-            return Date.now() < topperCooldownUntil;
-        }
-
-        function abortTopperRequest() {
-            if (topperAbortController) {
-                topperAbortController.abort();
-                topperAbortController = null;
-            }
-        }
-
-        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-
-        function toast(message, type = 'success') {
-            const t = document.getElementById('toast');
-            t.innerHTML = message;
-            t.className = `app-toast show ${type}`;
-            setTimeout(() => { t.className = 'app-toast'; }, 3000);
-        }
-
-        /*
-        |------------------------------------------------------------------------
-        | Active ad helper — the ad that gets read (price-limit) AND updated.
-        |------------------------------------------------------------------------
-        */
-        function activeAd() {
-            return competitorAd;
-        }
-
-        function adMissingMessage() {
-            return 'Please select a Competitor Ad (My Advertisement) first.';
-        }
-
-        function renderAdPanel(ad) {
-            if (!ad) {
-                document.getElementById('activeAdLabel').innerHTML = '---';
-                document.getElementById('pairText').innerHTML = '---';
-                document.getElementById('currentPrice').innerHTML = '---';
-                document.getElementById('minText').innerHTML = '---';
-                document.getElementById('maxText').innerHTML = '---';
-                document.getElementById('statusText').innerHTML = '---';
-                return;
-            }
-
-            const label = `My Advertisement (#${ad.id})`;
-
-            document.getElementById('activeAdLabel').innerHTML = label;
-            document.getElementById('pairText').innerHTML = `${ad.tokenId}/${ad.currencyId}`;
-            document.getElementById('currentPrice').innerHTML = ad.price;
-            document.getElementById('minText').innerHTML = ad.minAmount;
-            document.getElementById('maxText').innerHTML = ad.maxAmount;
-            document.getElementById('statusText').innerHTML = ad.status ?? '---';
-        }
-
-        /* =====================================================================
-         |  REFRESH INTERVAL MANAGEMENT
-         ===================================================================== */
-        let topperIntervalSec = 1.0;
-        let marketIntervalSec = 3.0;
-        let topperIntervalId = null;
-        let marketIntervalId = null;
-
-        function startPolling() {
-            if (topperIntervalId) clearInterval(topperIntervalId);
-            if (marketIntervalId) clearInterval(marketIntervalId);
-            topperIntervalId = setInterval(fetchTopperPrice, topperIntervalSec * 1000);
-            marketIntervalId = setInterval(() => {
-                if (selectedToken && selectedCurrency) {
-                    fetchCompetitors();
-                }
-            }, marketIntervalSec * 1000);
-        }
-
-        topperIntervalSlider.addEventListener('input', () => {
-            topperIntervalSec = parseFloat(topperIntervalSlider.value) || 0.2;
-            topperIntervalLabel.innerHTML = `${topperIntervalSec.toFixed(1)} sec`;
-            startPolling();
-            saveCompetitorProState();
-        });
-        marketIntervalSlider.addEventListener('input', () => {
-            marketIntervalSec = parseFloat(marketIntervalSlider.value) || 0.2;
-            marketIntervalLabel.innerHTML = `${marketIntervalSec.toFixed(1)} sec`;
-            startPolling();
-            saveCompetitorProState();
-        });
-
-        function activeTimerMs() {
-            return parseInt(plusTimer?.value) || 180000;
-        }
-
-        if (plusTimer) {
-            plusTimer.addEventListener('change', saveCompetitorProState);
-        }
-
-        if (plusModeToggle) {
-            plusModeToggle.addEventListener('change', function() {
-                if (this.checked) {
-                    lastSuccessfulUpdateTime = Date.now();
-                    toast('Competitor Plus Activated');
-                }
-                saveCompetitorProState();
+    async function loadAds() {
+        try {
+            const response = await fetch(`${API_URL}/ads`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+                body: JSON.stringify({api_key: API_KEY, api_secret: API_SECRET})
             });
+            const data = await response.json();
+            adsData = data?.result?.items || [];
+            adsSelect.innerHTML = '<option value="">Select Advertisement</option>';
+            adsData.forEach(ad => {
+                const option = document.createElement('option');
+                option.value = ad.id;
+                option.textContent = `${ad.tokenId}/${ad.currencyId} | ${ad.price}`;
+                adsSelect.appendChild(option);
+            });
+        } catch (error) {
+            toast('Failed to load advertisements.', 'error');
         }
+    }
 
-        /*
-        |------------------------------------------------------------------------
-        | Load Advertisements
-        |------------------------------------------------------------------------
-        */
-        async function loadAds() {
-            try {
-                const res = await fetch(`${API_URL}/ads`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ api_key: API_KEY, api_secret: API_SECRET })
-                });
-                const data = await res.json();
-                adsData = data?.result?.items || [];
+    async function competitorProRequest(url, payload = null) {
+        const options = {
+            method: payload === null ? 'GET' : 'POST',
+            headers: {'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF}
+        };
+        if (payload !== null) {
+            options.headers['Content-Type'] = 'application/json';
+            options.body = JSON.stringify(payload);
+        }
+        const response = await fetch(url, options);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || data.error || 'Request failed.');
+        return data;
+    }
 
-                competitorAdsSelect.innerHTML = `<option value="">Select Competitor Ad</option>`;
-                adsData.forEach(ad => {
-                    competitorAdsSelect.innerHTML += `
-                        <option value="${ad.id}">
-                            ${ad.tokenId}/${ad.currencyId} | ${ad.price}
-                        </option>
-                    `;
-                });
-            } catch (e) {
-                console.log(e);
-                toast('Failed to load advertisements.', 'error');
+    function currentStatePayload(extra = {}) {
+        return {
+            ad_payload: activeAd || {},
+            merchant_id: selectedMerchantId || 'TOPPER-BTC',
+            merchant_name: selectedMerchantName || 'TOPPER-BTC',
+            plus_mode: plusModeToggle.checked,
+            timer_ms: parseInt(plusTimer.value) || 180000,
+            topper_interval_ms: Math.round(topperIntervalSec * 1000),
+            latest_topper_price: topperPrice,
+            last_merchant_price: lastMerchantPrice,
+            ...extra
+        };
+    }
+
+    async function saveState(extra = {}) {
+        try {
+            await competitorProRequest('/dashboard/competitorpro/save', currentStatePayload(extra));
+        } catch (error) {
+            console.error('Failed to save Competitor Pro state:', error);
+        }
+    }
+
+    async function loadState() {
+        try {
+            const data = await competitorProRequest('/dashboard/competitorpro/status');
+            const tracker = data.tracker;
+            if (!tracker) return;
+
+            plusModeToggle.checked = Boolean(tracker.plus_mode);
+            if (tracker.timer_ms) plusTimer.value = String(tracker.timer_ms);
+            if (tracker.topper_interval_ms) {
+                topperIntervalSec = Math.max(.2, Math.min(10, Number(tracker.topper_interval_ms) / 1000));
+                topperIntervalSlider.value = String(topperIntervalSec);
+                topperIntervalLabel.textContent = `${topperIntervalSec.toFixed(1)} sec`;
             }
-        }
-        loadAds().finally(loadPersistedCompetitorPro);
+            topperPrice = tracker.latest_topper_price ? Number(tracker.latest_topper_price) : null;
+            lastMerchantPrice = tracker.last_merchant_price ? Number(tracker.last_merchant_price) : null;
 
-        async function loadPersistedCompetitorPro() {
-            try {
-                const data = await competitorProRequest('/dashboard/competitorpro/status');
-                const tracker = data.tracker;
-                if (!tracker) return;
-
-                if (tracker.plus_mode) plusModeToggle.checked = true;
-                if ([60000,90000,120000,150000,180000,210000,240000,270000,300000,330000,360000,390000,420000]
-                    .includes(Number(tracker.timer_ms))) {
-                    plusTimer.value = String(tracker.timer_ms);
-                }
-
-                const topperMs = Number(tracker.topper_interval_ms) || 1000;
-                topperIntervalSec = Math.max(0.2, topperMs / 1000);
-                topperIntervalSlider.value = String(Math.min(10, topperIntervalSec));
-                topperIntervalLabel.innerHTML = `${topperIntervalSec.toFixed(1)} sec`;
-
-                const payloadAd = tracker.ad_payload || {};
-                if (payloadAd.id) {
-                    competitorAdsSelect.value = String(payloadAd.id);
-                    competitorAdsSelect.dispatchEvent(new Event('change'));
-                }
-
-                if (tracker.latest_topper_price) {
-                    topperMerchant.price = Number(tracker.latest_topper_price);
-                }
-
-                if (tracker.tracking) {
-                    tracking = true;
-                    selectedMerchantId = tracker.merchant_id || 'TOPPER-BTC';
-                    selectedMerchantName = tracker.merchant_name || 'TOPPER-BTC';
-                    document.getElementById('trackingStatus').innerHTML = 'Tracking Active';
-                    trackingToggleBtn.disabled = false;
-                    trackingToggleBtn.className = 'btn btn-danger fw-bold flex-grow-1';
-                    trackingToggleBtn.innerHTML = '<i class="bi bi-stop-fill"></i> Stop';
-                }
-            } catch (error) {
-                console.error('Failed to restore Competitor Pro state:', error);
-            }
-        }
-
-        /*
-        |------------------------------------------------------------------------
-        | Advertisement Selected
-        |------------------------------------------------------------------------
-        */
-        function resetMerchantTrackingState() {
-            selectedMerchantId = null;
-            selectedMerchantName = null;
-            referencePrice = null;
-            lastMerchantPrice = null;
-            tracking = false;
-            paused = false;
-
-            document.getElementById('merchantName').innerHTML = '---';
-            document.getElementById('merchantPrice').innerHTML = '---';
-            document.getElementById('trackingStatus').innerHTML = 'Stopped';
-
-            trackingToggleBtn.disabled = true;
-            trackingToggleBtn.className = 'btn btn-success fw-bold flex-grow-1';
-            trackingToggleBtn.innerHTML = '<i class="bi bi-play-fill"></i> Start';
-
-            merchantSelect.innerHTML = `<option value="">Loading competitors...</option>`;
-        }
-
-        competitorAdsSelect.addEventListener('change', async function () {
-            const ad = adsData.find(x => String(x.id) === String(this.value));
-
-            competitorAd = ad || null;
-
-            resetMerchantTrackingState();
-            abortTopperRequest();
-
-            if (!ad) {
-                document.getElementById('adId').value = '';
-                selectedToken = null;
-                selectedCurrency = null;
-                renderAdPanel(null);
-                merchantSelect.innerHTML = `<option value="">Select Advertisement First</option>`;
-                return;
+            const storedAd = tracker.ad_payload || {};
+            if (storedAd.id) {
+                adsSelect.value = String(storedAd.id);
+                adsSelect.dispatchEvent(new Event('change'));
             }
 
-            selectedToken = ad.tokenId;
-            selectedCurrency = ad.currencyId;
-            document.getElementById('adId').value = ad.id;
+            if (tracker.tracking) {
+                selectedMerchantId = tracker.merchant_id || 'TOPPER-BTC';
+                selectedMerchantName = tracker.merchant_name || 'TOPPER-BTC';
+                setTrackingState(true);
+                saveState();
+            }
+        } catch (error) {
+            console.error('Failed to restore Competitor Pro state:', error);
+        }
+    }
 
-            renderAdPanel(competitorAd);
-            saveCompetitorProState();
+    function abortTopperRequest() {
+        if (topperAbortController) {
+            topperAbortController.abort();
+            topperAbortController = null;
+        }
+    }
 
-            topperMerchant.price = 'Loading...';
-            await fetchTopperPrice();
-            await fetchCompetitors();
-        });
+    async function fetchTopperPrice() {
+        if (!activeAd || updatingAd) return null;
 
-        /*
-        |------------------------------------------------------------------------
-        | Fetch TOPPER-BTC Price (1-Second API Check) — reads the selected ad
-        | to discover the limit price. This NEVER updates the ad.
-        |------------------------------------------------------------------------
-        */
-        async function fetchTopperPrice() {
-            const ad = activeAd();
-            if (!ad) return;
-            const requestedAdId = String(ad.id);
-
-            // Pause while an /update-ad request runs or during its 3s cooldown
-            if (updatingAd || isTopperCoolingDown()) return;
-
-            try {
-                abortTopperRequest();
-                topperAbortController = new AbortController();
-
-                const payload = {
+        abortTopperRequest();
+        topperAbortController = new AbortController();
+        try {
+            const response = await fetch(`${API_URL}/ad-price-limit`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF},
+                signal: topperAbortController.signal,
+                body: JSON.stringify({
                     api_key: API_KEY,
                     api_secret: API_SECRET,
-                    id: ad.id,
-                    price: "999999999", // Static price
-                    priceType: ad.priceType !== undefined ? ad.priceType : 0,
-                    premium: ad.premium !== undefined ? ad.premium : 0,
-                    minAmount: ad.minAmount,
-                    maxAmount: ad.maxAmount,
-                    lastQuantity: ad.lastQuantity,
-                    paymentPeriod: ad.paymentPeriod,
-                    paymentTerms: ad.paymentTerms,
-                    tradingPreferenceSet: ad.tradingPreferenceSet
-                };
-
-                const res = await fetch(`${API_URL}/ad-price-limit`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    signal: topperAbortController.signal,
-                    body: JSON.stringify(payload)
-                });
-
-                const data = await res.json();
-                if (String(activeAd()?.id) !== requestedAdId) return;
-
-                if (data && data.price) {
-                    topperMerchant.price = parseFloat(data.price);
-
-                    const compIndex = competitors.findIndex(x => x.id === 'TOPPER-BTC');
-                    if (compIndex > -1) {
-                        competitors[compIndex].price = topperMerchant.price;
-                    }
-
-                    const topperOption = document.querySelector('option[value="TOPPER-BTC"]');
-                    if (topperOption) {
-                        topperOption.dataset.price = topperMerchant.price;
-                        topperOption.innerHTML = `⭐ | TOPPER-BTC | ${topperMerchant.price}`;
-                    }
-
-                    if (selectedMerchantId === 'TOPPER-BTC') {
-                        referencePrice = topperMerchant.price;
-                        lastMerchantPrice = topperMerchant.price;
-                        document.getElementById('merchantPrice').innerHTML = topperMerchant.price;
-                    }
-
-                    if (tracking && selectedMerchantId === 'TOPPER-BTC') {
-                        if (plusModeToggle && plusModeToggle.checked) {
-                            trackMerchantPlus();
-                        } else {
-                            trackMerchantRatchet();
-                        }
-                    }
-                }
-
-
-            } catch (e) {
-                // Aborted because an /update-ad started — not an error
-                if (e.name === 'AbortError') return;
-                console.log("Failed to fetch Topper limit:", e);
-            }
-        }
-
-        /*
-        |------------------------------------------------------------------------
-        | Fetch Competitors — Only TOPPER-BTC
-        |------------------------------------------------------------------------
-        */
-        async function fetchCompetitors() {
-            if (!selectedToken || !selectedCurrency) return;
-
-            competitors = [{ ...topperMerchant }];
-
-            renderCompetitors();
-
-            if (tracking && selectedMerchantId) {
-                if (plusModeToggle && plusModeToggle.checked) {
-                    await trackMerchantPlus();
-                } else {
-                    await trackMerchantRatchet();
-                }
-            }
-        }
-
-        /*
-        |------------------------------------------------------------------------
-        | Render Competitors — Only TOPPER-BTC
-        |------------------------------------------------------------------------
-        */
-        function renderCompetitors() {
-            const selected = selectedMerchantId;
-            merchantSelect.innerHTML = `<option value="">Select Merchant</option>`;
-
-            competitors.forEach((merchant, index) => {
-                const displayPrefix = merchant.id === 'TOPPER-BTC' ? '⭐' : `#${index}`;
-
-                merchantSelect.innerHTML += ``
-                    + `<option value="${merchant.id}" data-price="${merchant.price}" data-name="${merchant.nickName}" ${selected == merchant.id ? 'selected' : ''}>`
-                    + `${displayPrefix} | ${merchant.nickName} | ${merchant.price}`
-                    + `</option>`;
+                    id: activeAd.id,
+                    price: '999999999',
+                    priceType: activeAd.priceType ?? 0,
+                    premium: activeAd.premium ?? 0,
+                    minAmount: activeAd.minAmount,
+                    maxAmount: activeAd.maxAmount,
+                    remark: activeAd.remark || '',
+                    lastQuantity: activeAd.lastQuantity,
+                    quantity: activeAd.lastQuantity,
+                    paymentPeriod: activeAd.paymentPeriod,
+                    paymentTerms: activeAd.paymentTerms,
+                    tradingPreferenceSet: activeAd.tradingPreferenceSet
+                })
             });
-        }
+            const data = await response.json();
+            if (String(activeAd.id) !== String(adsSelect.value)) return null;
 
-        /*
-        |------------------------------------------------------------------------
-        | Merchant Selected
-        |------------------------------------------------------------------------
-        */
-        merchantSelect.addEventListener('change', async function () {
-            const option = this.options[this.selectedIndex];
-            if (!option.value) return;
+            const price = Number(data?.maximum_price ?? data?.price);
+            if (data?.status === true && Number.isFinite(price) && price > 0) {
+                topperPrice = price;
+                lastMerchantPrice = lastMerchantPrice ?? price;
+                document.getElementById('merchantPrice').textContent = formatNumber(price);
+                merchantSelect.innerHTML =
+                    `<option value="TOPPER-BTC" data-price="${price}" data-name="TOPPER-BTC">⭐ TOPPER-BTC | ${formatNumber(price)}</option>`;
+                selectedMerchantId = 'TOPPER-BTC';
+                selectedMerchantName = 'TOPPER-BTC';
+                trackingToggleBtn.disabled = false;
+                document.getElementById('lastError').classList.add('d-none');
+                saveState();
 
-            selectedMerchantId = option.value;
-            selectedMerchantName = option.dataset.name;
-
-            referencePrice = parseFloat(option.dataset.price) || option.dataset.price;
-            lastMerchantPrice = referencePrice;
-
-            document.getElementById('merchantName').innerHTML = selectedMerchantName;
-            document.getElementById('merchantPrice').innerHTML = referencePrice;
-            document.getElementById('trackingStatus').innerHTML = 'Ready — press Start';
-
-            // The info panel now reflects the ad that will actually be edited
-            renderAdPanel(activeAd());
-
-            trackingToggleBtn.disabled = false;
-            saveCompetitorProState();
-
-            toast(`${selectedMerchantName} selected. Press Start to begin tracking.`);
-        });
-
-        /* =====================================================================
-         |  START / STOP TRACKING TOGGLE
-         ===================================================================== */
-        trackingToggleBtn.addEventListener('click', async function () {
-            if (!selectedMerchantId) {
-                toast('Select a merchant first.', 'error');
-                return;
+                if (tracking) await applyTopperTracking(price);
+                return price;
             }
 
-            if (!activeAd()) {
-                toast(adMissingMessage(), 'error');
-                return;
+            const errorMessage = data?.error || data?.ret_msg || 'Unable to read the TOPPER price limit.';
+            document.getElementById('lastError').textContent = errorMessage;
+            document.getElementById('lastError').classList.remove('d-none');
+            return null;
+        } catch (error) {
+            if (error.name !== 'AbortError') {
+                document.getElementById('lastError').textContent = error.message;
+                document.getElementById('lastError').classList.remove('d-none');
             }
-
-            if (!tracking) {
-                tracking = true;
-                paused = false;
-                lastSuccessfulUpdateTime = Date.now();
-
-                trackingToggleBtn.className = 'btn btn-danger fw-bold flex-grow-1';
-                trackingToggleBtn.innerHTML = '<i class="bi bi-stop-fill"></i> Stop';
-                document.getElementById('trackingStatus').innerHTML = 'Tracking Active';
-
-                const merchant = competitors.find(x => String(x.id) === String(selectedMerchantId));
-                const currentPrice = merchant ? parseFloat(merchant.price) : referencePrice;
-
-                if (!isNaN(currentPrice)) {
-                    lastMerchantPrice = currentPrice;
-                    await updateAdPrice(currentPrice);
-                }
-
-                await competitorProRequest('/dashboard/competitorpro/toggle', {
-                    ...competitorProPayload(),
-                    tracking: true
-                });
-
-                toast(`Tracking started for ${selectedMerchantName}`);
-            } else {
-                tracking = false;
-                paused = true;
-
-                trackingToggleBtn.className = 'btn btn-success fw-bold flex-grow-1';
-                trackingToggleBtn.innerHTML = '<i class="bi bi-play-fill"></i> Start';
-                document.getElementById('trackingStatus').innerHTML = 'Stopped';
-
-                await competitorProRequest('/dashboard/competitorpro/toggle', {
-                    ...competitorProPayload(),
-                    tracking: false
-                });
-
-                toast('Tracking stopped.', 'error');
-            }
-        });
-
-        /*
-        |------------------------------------------------------------------------
-        | Track Merchant Ratchet (Standard Mode) — Price Only Goes Up
-        |------------------------------------------------------------------------
-        */
-        async function trackMerchantRatchet() {
-            const merchant = competitors.find(x => String(x.id) === String(selectedMerchantId));
-
-            if (!merchant) {
-                document.getElementById('trackingStatus').innerHTML = 'TOPPER-BTC not loaded yet';
-                return;
-            }
-
-            const currentPrice = parseFloat(merchant.price);
-            if (isNaN(currentPrice)) return;
-
-            document.getElementById('merchantPrice').innerHTML = currentPrice;
-
-            if (selectedMerchantId === 'TOPPER-BTC') {
-                if (currentPrice <= lastMerchantPrice) {
-                    document.getElementById('trackingStatus').innerHTML = `At API Limit (${lastMerchantPrice})`;
-                    return;
-                }
-                document.getElementById('trackingStatus').innerHTML = 'Syncing to Limit (Upwards)';
-            }
-
-            lastMerchantPrice = currentPrice;
-            await updateAdPrice(currentPrice);
-        }
-
-        /*
-        |------------------------------------------------------------------------
-        | Direct fetch of TOPPER price limit (no side-effects, no re-entrancy)
-        | Always queries the selected ad (read-only).
-        |------------------------------------------------------------------------
-        */
-        async function fetchTopperPriceDirect() {
-            const ad = activeAd();
-            if (!ad) return null;
-            if (updatingAd || isTopperCoolingDown()) return null;
-
-            const payload = {
-                api_key: API_KEY,
-                api_secret: API_SECRET,
-                id: ad.id,
-                price: "999999999",
-                priceType: ad.priceType !== undefined ? ad.priceType : 0,
-                premium: ad.premium !== undefined ? ad.premium : 0,
-                minAmount: ad.minAmount,
-                maxAmount: ad.maxAmount,
-                lastQuantity: ad.lastQuantity,
-                paymentPeriod: ad.paymentPeriod,
-                paymentTerms: ad.paymentTerms,
-                tradingPreferenceSet: ad.tradingPreferenceSet
-            };
-
-            abortTopperRequest();
-            topperAbortController = new AbortController();
-
-            const res = await fetch(`${API_URL}/ad-price-limit`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                },
-                signal: topperAbortController.signal,
-                body: JSON.stringify(payload)
-            });
-
-            const data = await res.json();
-
-            if (data && data.price) {
-                const freshPrice = parseFloat(data.price);
-                topperMerchant.price = freshPrice;
-
-                const compIndex = competitors.findIndex(x => x.id === 'TOPPER-BTC');
-                if (compIndex > -1) {
-                    competitors[compIndex].price = freshPrice;
-                }
-
-                const topperOption = document.querySelector('option[value="TOPPER-BTC"]');
-                if (topperOption) {
-                    topperOption.dataset.price = freshPrice;
-                    topperOption.innerHTML = `⭐ | TOPPER-BTC | ${freshPrice}`;
-                }
-
-                document.getElementById('merchantPrice').innerHTML = freshPrice;
-                return freshPrice;
-            }
-
             return null;
         }
+    }
 
-        /*
-        |------------------------------------------------------------------------
-        | Track Merchant Plus Mode — Timer re-fetches TOPPER, Price Only Goes Up
-        |------------------------------------------------------------------------
-        */
-        async function trackMerchantPlus() {
-            if (plusFetching) return;
+    async function updateAdPrice(newPrice) {
+        if (!activeAd) {
+            toast('Please select an advertisement first.', 'error');
+            return;
+        }
 
-            const plusTimerMs = activeTimerMs();
-            const timeSinceLastUpdate = Date.now() - lastSuccessfulUpdateTime;
+        const normalizedPrice = Number(newPrice);
+        targetAdPrice = normalizedPrice;
+        if (updatingAd) return;
+        updatingAd = true;
+        abortTopperRequest();
 
-            const merchant = competitors.find(x => String(x.id) === String(selectedMerchantId));
+        while (tracking) {
+            const priceToUpdate = Number(targetAdPrice);
+            const payload = {
+                ...activeAd,
+                price: priceToUpdate,
+                api_key: API_KEY,
+                api_secret: API_SECRET
+            };
 
-            if (!merchant) {
-                document.getElementById('trackingStatus').innerHTML = 'Plus: TOPPER-BTC not loaded. Waiting...';
-                return;
-            }
+            try {
+                const response = await fetch(`${API_URL}/update-ad`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                const code = result?.ret_code ?? result?.retCode;
+                const success = response.ok && (
+                    result?.status === true ||
+                    result?.result ||
+                    code === 0 ||
+                    code === undefined
+                ) && !result?.error;
 
-            const currentPrice = parseFloat(merchant.price);
-            if (isNaN(currentPrice)) return;
-
-            document.getElementById('merchantPrice').innerHTML = currentPrice;
-
-            if (selectedMerchantId === 'TOPPER-BTC') {
-                if (currentPrice > lastMerchantPrice) {
-                    document.getElementById('trackingStatus').innerHTML = '<span class="text-success fw-bold">Syncing Limit (Plus)</span>';
-                    lastMerchantPrice = currentPrice;
+                if (success) {
+                    activeAd.price = priceToUpdate;
+                    document.getElementById('currentPrice').textContent = formatNumber(priceToUpdate);
+                    lastMerchantPrice = priceToUpdate;
                     lastSuccessfulUpdateTime = Date.now();
-                    await updateAdPrice(currentPrice);
-                    return;
+                    document.getElementById('trackingStatus').textContent = 'Synced';
+                    document.getElementById('trackingStatus').className = 'tracking-state active';
+                    document.getElementById('lastError').classList.add('d-none');
+                    toast(`Advertisement updated to ${formatNumber(priceToUpdate)}`);
+                    saveState();
+                    break;
                 }
 
-                if (timeSinceLastUpdate >= plusTimerMs) {
-                    plusFetching = true;
-                    document.getElementById('trackingStatus').innerHTML = '<span class="text-warning fw-bold">Timer Expired! Re-fetching TOPPER...</span>';
-                    toast('Timer expired! Re-fetching TOPPER price...', 'success');
-
-                    try {
-                        const freshPrice = await fetchTopperPriceDirect();
-
-                        if (freshPrice !== null && !isNaN(freshPrice)) {
-                            const previousLimit = lastMerchantPrice;
-                            lastMerchantPrice = freshPrice;
-                            if (freshPrice > previousLimit) {
-                                document.getElementById('trackingStatus').innerHTML = `<span class="text-success fw-bold">Re-fetched! Syncing to ${freshPrice}</span>`;
-                            } else {
-                                document.getElementById('trackingStatus').innerHTML = `<span class="text-success fw-bold">Timer Resync to ${freshPrice}</span>`;
-                            }
-
-                            // Keep the merchant dropdown/panel aligned with the
-                            // fresh market limit and re-apply the selection.
-                            merchantSelect.value = 'TOPPER-BTC';
-                            referencePrice = freshPrice;
-                            document.getElementById('merchantPrice').innerHTML = freshPrice;
-
-                            lastSuccessfulUpdateTime = Date.now();
-                            await updateAdPrice(freshPrice);
-                        } else {
-                            document.getElementById('trackingStatus').innerHTML =
-                                '<span class="text-warning fw-bold">Timer expired; retrying fresh TOPPER price...</span>';
-                        }
-                    } catch (e) {
-                        console.log("Failed to re-fetch Topper limit on timer expiry:", e);
-                    } finally {
-                        plusFetching = false;
-                    }
-                    return;
-                }
-
-                document.getElementById('trackingStatus').innerHTML = `At Limit (${lastMerchantPrice})`;
-                return;
-            }
-
-            if (timeSinceLastUpdate >= plusTimerMs) {
-                toast(`Timer expired! Re-editing to ${selectedMerchantName}'s current price (${currentPrice})`, 'success');
-
-                lastMerchantPrice = currentPrice;
-                lastSuccessfulUpdateTime = Date.now();
-
-                document.getElementById('trackingStatus').innerHTML = '<span class="text-success fw-bold">Timer Resync</span>';
-                await updateAdPrice(currentPrice);
-                return;
-            }
-
-            if (currentPrice > lastMerchantPrice) {
-                document.getElementById('trackingStatus').innerHTML = '<span class="text-success fw-bold">Tracking Upwards</span>';
-                lastMerchantPrice = currentPrice;
-                lastSuccessfulUpdateTime = Date.now();
-                await updateAdPrice(currentPrice);
-            } else {
-                document.getElementById('trackingStatus').innerHTML = `Maintaining (${lastMerchantPrice})`;
+                document.getElementById('lastError').textContent =
+                    result?.error || result?.ret_msg || `Update failed with HTTP ${response.status}`;
+                document.getElementById('lastError').classList.remove('d-none');
+                await new Promise(resolve => setTimeout(resolve, 100));
+            } catch (error) {
+                document.getElementById('lastError').textContent = error.message;
+                document.getElementById('lastError').classList.remove('d-none');
+                await new Promise(resolve => setTimeout(resolve, 100));
             }
         }
+        updatingAd = false;
+    }
 
-        /*
-        |------------------------------------------------------------------------
-        | Update Advertisement (Retry every 0.2s until it updates)
-        | ALWAYS edits the Competitor (My Advertisement) ad.
-        |
-        | While this runs, ALL /ad-price-limit requests are stopped: the
-        | polling loop is gated on `updatingAd` and any in-flight request is
-        | aborted. After the update finishes, a 3-second cooldown holds the
-        | price-limit loop before it resumes automatically.
-        |------------------------------------------------------------------------
-        */
-        function finishUpdate() {
-            updatingAd = false;
+    async function applyTopperTracking(price) {
+        if (!tracking || !Number.isFinite(price)) return;
 
-            // Hold price-limit requests for 3 more seconds after the update,
-            // then resume the loop immediately on expiry.
-            topperCooldownUntil = Date.now() + TOPPER_COOLDOWN_MS;
+        document.getElementById('merchantPrice').textContent = formatNumber(price);
+        if (plusModeToggle.checked) {
+            if (plusFetching) return;
+            const elapsed = Date.now() - lastSuccessfulUpdateTime;
+            const timerMs = parseInt(plusTimer.value) || 180000;
 
-            if (topperCooldownResumeTimer) clearTimeout(topperCooldownResumeTimer);
-            topperCooldownResumeTimer = setTimeout(() => {
-                topperCooldownResumeTimer = null;
-                if (!updatingAd) fetchTopperPrice();
-            }, TOPPER_COOLDOWN_MS);
-        }
-
-        async function updateAdPrice(newPrice) {
-            const ad = activeAd();
-
-            if (!ad) {
-                toast(adMissingMessage(), 'error');
-                return;
-            }
-
-            const normalizedTarget = Number(newPrice);
-            targetAdPrice = normalizedTarget;
-            if (updatingAd) return;
-            updatingAd = true;
-
-            // Immediately stop any in-flight /ad-price-limit request
-            abortTopperRequest();
-
-            let lastUpdatedPrice = null;
-            const retryDelay = 100; // fixed 0.1 seconds, retry until it updates
-
-            while (true) {
-                // Bail if tracking was stopped
-                if (!tracking) {
-                    finishUpdate();
-                    return;
-                }
-
-                // A newer price target superseded this one — adopt it and
-                // keep retrying. Do NOT release the update lock or start the
-                // cooldown, since the ad has not been successfully updated yet.
-                if (Number(targetAdPrice) !== Number(newPrice)) {
-                    newPrice = Number(targetAdPrice);
-                }
-
-                // Skip if the price hasn't changed since the last successful write
-                if (lastUpdatedPrice === Number(newPrice)) {
-                    finishUpdate();
-                    return;
-                }
-
-                const currentAd = activeAd();
-                if (!currentAd) {
-                    finishUpdate();
-                    toast(adMissingMessage(), 'error');
-                    return;
-                }
-
-                const priceToUpdate = Number(targetAdPrice);
-                const payload = {
-                    ...currentAd,
-                    price: priceToUpdate,
-                    api_key: API_KEY,
-                    api_secret: API_SECRET
-                };
-
-                try {
-                    const res = await fetch(`${API_URL}/update-ad`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
-
-                    const result = await res.json();
-                    const explicitCode = result?.ret_code ?? result?.retCode ?? result?.code;
-                    const normalizedCode = explicitCode === undefined || explicitCode === null
-                        ? null
-                        : String(explicitCode).trim().toLowerCase();
-                    const explicitFailureCode =
-                        explicitCode !== undefined &&
-                        explicitCode !== null &&
-                        !['0', 'ok', 'success'].includes(normalizedCode) &&
-                        (Number.isNaN(Number(explicitCode)) || Number(explicitCode) !== 0);
-                    const explicitStatus = result?.status;
-                    const explicitStatusFailure =
-                        explicitStatus === false ||
-                        explicitStatus === 'false' ||
-                        (typeof explicitStatus === 'string' &&
-                            ['failed', 'error'].includes(explicitStatus.toLowerCase()));
-
-                    if (res.ok && !result?.error && !explicitFailureCode && !explicitStatusFailure) {
-                        currentAd.price = priceToUpdate;
-                        lastUpdatedPrice = priceToUpdate;
-                        document.getElementById('currentPrice').innerHTML = priceToUpdate;
-                        toast(`Ad updated to ${priceToUpdate}`);
-                        // Update succeeded — release the lock and start the cooldown.
-                        finishUpdate();
-                        return;
-                    } else {
-                        const apiError =
-                            result?.error ||
-                            result?.ret_msg ||
-                            result?.retMsg ||
-                            result?.message ||
-                            `HTTP ${res.status}`;
-                        console.error('Ad update failed:', apiError, result);
-                        toast(`Update failed (${apiError}), retrying in 0.1s...`, 'error');
-                        await sleep(retryDelay);
-                    }
-                } catch (e) {
-                    toast(`Network error, retrying in 0.1s...`, 'error');
-                    await sleep(retryDelay);
-                }
-            }
-        }
-
-        /*
-        |------------------------------------------------------------------------
-        | Intervals / Polling Loops
-        |------------------------------------------------------------------------
-        */
-
-        // 1. Fetch TOPPER Limit Price (interval managed by slider)
-        // 2. Market Poll Loop (interval managed by slider)
-        startPolling();
-
-        // 3. Visual Countdown Timer UI Loop every 1 second
-        setInterval(() => {
-            if (tracking && selectedMerchantId && plusModeToggle && plusModeToggle.checked) {
-                const plusTimerMs = activeTimerMs();
-                const timeSinceLastUpdate = Date.now() - lastSuccessfulUpdateTime;
-                const timeLeft = Math.max(0, plusTimerMs - timeSinceLastUpdate);
-
-                if (timeLeft > 0) {
-                    const mins = Math.floor(timeLeft / 60000);
-                    const secs = Math.floor((timeLeft % 60000) / 1000);
-                    countdownEl.innerHTML = `${mins}m ${secs}s`;
+            if (price > lastMerchantPrice) {
+                setTrackingState(true, 'Syncing upwards');
+                lastMerchantPrice = price;
+                await updateAdPrice(price);
+            } else if (elapsed >= timerMs) {
+                plusFetching = true;
+                setTrackingState(true, 'Re-syncing limit');
+                const freshPrice = await fetchTopperPrice();
+                if (freshPrice && freshPrice !== price) {
+                    await updateAdPrice(freshPrice);
                 } else {
-                    countdownEl.innerHTML = 'Resyncing...';
+                    lastSuccessfulUpdateTime = Date.now();
+                    await updateAdPrice(price);
                 }
+                plusFetching = false;
             } else {
-                countdownEl.innerHTML = '---';
+                setTrackingState(true, `At limit (${formatNumber(lastMerchantPrice)})`);
             }
-        }, 1000);
+        } else {
+            if (price <= lastMerchantPrice) {
+                setTrackingState(true, `At TOPPER limit (${formatNumber(lastMerchantPrice)})`);
+            } else {
+                setTrackingState(true, 'Syncing to TOPPER limit');
+                lastMerchantPrice = price;
+                await updateAdPrice(price);
+            }
+        }
+    }
 
+    adsSelect.addEventListener('change', async function () {
+        activeAd = adsData.find(ad => String(ad.id) === String(this.value)) || null;
+        setTrackingState(false);
+        trackingToggleBtn.disabled = !activeAd;
+        renderAd(activeAd);
+        topperPrice = null;
+        lastMerchantPrice = null;
+        if (!activeAd) {
+            merchantSelect.innerHTML = '<option value="">Select advertisement first</option>';
+            document.getElementById('merchantPrice').textContent = '---';
+            saveState();
+            return;
+        }
+        selectedMerchantId = 'TOPPER-BTC';
+        selectedMerchantName = 'TOPPER-BTC';
+        merchantSelect.innerHTML = '<option value="TOPPER-BTC">⭐ TOPPER-BTC | Loading...</option>';
+        lastSuccessfulUpdateTime = Date.now();
+        saveState();
+        await fetchTopperPrice();
     });
+
+    merchantSelect.addEventListener('change', function () {
+        if (!this.value) return;
+        selectedMerchantId = 'TOPPER-BTC';
+        selectedMerchantName = 'TOPPER-BTC';
+        saveState();
+        toast('TOPPER-BTC selected. Press Start Tracking.');
+    });
+
+    trackingToggleBtn.addEventListener('click', async function () {
+        if (!activeAd) {
+            toast('Please select an advertisement first.', 'error');
+            return;
+        }
+        if (!tracking) {
+            if (topperPrice === null) {
+                await fetchTopperPrice();
+            }
+            if (topperPrice === null) {
+                toast('The TOPPER limit could not be loaded.', 'error');
+                return;
+            }
+            setTrackingState(true);
+            lastSuccessfulUpdateTime = Date.now();
+            await competitorProRequest('/dashboard/competitorpro/toggle', currentStatePayload({tracking: true}));
+            await updateAdPrice(topperPrice);
+            toast('Competitor Pro tracking started.');
+        } else {
+            setTrackingState(false);
+            await competitorProRequest('/dashboard/competitorpro/toggle', currentStatePayload({tracking: false}));
+            toast('Competitor Pro tracking stopped.', 'error');
+        }
+    });
+
+    plusModeToggle.addEventListener('change', function () {
+        lastSuccessfulUpdateTime = Date.now();
+        saveState();
+        toast(this.checked ? 'Competitor Plus enabled.' : 'Competitor Plus disabled.');
+    });
+
+    plusTimer.addEventListener('change', function () {
+        lastSuccessfulUpdateTime = Date.now();
+        saveState();
+    });
+
+    topperIntervalSlider.addEventListener('input', function () {
+        topperIntervalSec = parseFloat(this.value) || 1;
+        topperIntervalLabel.textContent = `${topperIntervalSec.toFixed(1)} sec`;
+        if (topperIntervalId) clearInterval(topperIntervalId);
+        topperIntervalId = setInterval(fetchTopperPrice, topperIntervalSec * 1000);
+        saveState();
+    });
+
+    setInterval(() => {
+        if (tracking && plusModeToggle.checked) {
+            const timerMs = parseInt(plusTimer.value) || 180000;
+            const remaining = Math.max(0, timerMs - (Date.now() - lastSuccessfulUpdateTime));
+            if (remaining > 0) {
+                countdownEl.textContent = `${Math.floor(remaining / 60000)}m ${Math.floor((remaining % 60000) / 1000)}s`;
+            } else {
+                countdownEl.textContent = 'Resyncing...';
+            }
+        } else {
+            countdownEl.textContent = '---';
+        }
+    }, 1000);
+
+    topperIntervalId = setInterval(fetchTopperPrice, topperIntervalSec * 1000);
+
+    loadAds().finally(loadState);
+});
 </script>
+@endsection
