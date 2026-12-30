@@ -179,7 +179,8 @@ async function loadOrders(type = "pending") {
         const res = await fetch(endpoint, {
             method: "POST",
             headers: {
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                "Accept": "application/json",
             },
             body: JSON.stringify({
                 api_key: API_KEY,
@@ -355,7 +356,7 @@ async function markAsPaid(orderId) {
             data.ret_code === 0 ||
             data.retCode === 0
         ) {
-
+            ordersMap.delete(String(orderId));
             Swal.fire({
                 icon: 'success',
                 title: 'Success',
