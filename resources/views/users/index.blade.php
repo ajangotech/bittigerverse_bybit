@@ -238,9 +238,9 @@
 </div>
 
 @push('scripts')
-<script>
-    const userCsrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '{{ csrf_token() }}';
-    const editUsers = @json($users->map(fn ($user) => [
+@php
+$editUsers = $users->map(function ($user) {
+    return [
         'id' => $user->id,
         'first_name' => $user->first_name,
         'last_name' => $user->last_name,
@@ -250,7 +250,12 @@
         'api_url' => $user->api_url,
         'status' => $user->status,
         'role' => $user->role,
-    ])->keyBy('id')->toArray());
+    ];
+})->keyBy('id')->toArray();
+@endphp
+<script>
+    const userCsrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '{{ csrf_token() }}';
+    const editUsers = @json($editUsers);
 
     document.querySelectorAll('.modal-password-toggle').forEach(button => {
         button.addEventListener('click', function () {
