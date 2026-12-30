@@ -37,22 +37,14 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
-        return response()->json([
-            'message'  => 'Something went wrong',
-            'redirect' => route('login.form')
-        ], 500);
-    }
-
-    /*
-    public function register(Request $request)
-    {
         $validator = Validator::make($request->all(), [
             'first_name'        => 'required|string|max:255',
             'last_name'         => 'required|string|max:255',
             'email'             => 'required|email|unique:users,email',
             'password'          => 'required|min:6|confirmed',
-            'bybit_api_key'     => 'required|string',
-            'bybit_api_secret'  => 'required|string',
+            'bybit_api_key'     => 'nullable|string',
+            'bybit_api_secret'  => 'nullable|string',
+            'api_url'           => 'nullable|url',
         ]);
 
         if ($validator->fails()) {
@@ -68,6 +60,7 @@ class AuthController extends Controller
             'password'         => Hash::make($request->password),
             'bybit_api_key'    => $request->bybit_api_key,
             'bybit_api_secret' => $request->bybit_api_secret,
+            'api_url'          => $request->api_url,
             'status'           => 'active',
             'role'             => 'user',
         ]);
@@ -77,5 +70,4 @@ class AuthController extends Controller
             'redirect' => route('login.form')
         ], 201);
     }
-    */
 }
