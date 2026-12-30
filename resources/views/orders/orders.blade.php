@@ -1,59 +1,108 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container-fluid py-4">
+<div class="container-fluid px-0">
+    <div class="orders-hero mb-4">
+        <div>
+            <p class="orders-eyebrow mb-2">Marketplace</p>
+            <h2 class="mb-1">Orders</h2>
+            <p class="mb-0">Review and manage pending Bybit P2P orders.</p>
+        </div>
+        <div class="orders-summary">
+            <span id="orderCount">0</span>
+            <small id="orderCountLabel">Orders loaded</small>
+        </div>
+    </div>
 
-    <div class="card border-0 shadow-sm rounded-4">
-        <div class="card-body p-4">
-
-            <!-- HEADER -->
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h5 class="fw-bold mb-0">Orders Management</h5>
-
-                <select id="orderType" class="form-select w-auto">
+    <div class="card orders-card">
+        <div class="card-header orders-card-header">
+            <div>
+                <h5 class="mb-1">Order management</h5>
+                <p class="text-muted mb-0 small" id="orderSubtitle">Showing pending orders</p>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button id="refreshOrders" type="button" class="btn btn-light">
+                    <i class="bi bi-arrow-clockwise me-1"></i>
+                    Refresh
+                </button>
+                <select id="orderType" class="form-select order-filter" aria-label="Order type">
                     <option value="pending">Pending Orders</option>
                     <option value="all">All Orders</option>
                 </select>
             </div>
+        </div>
 
-            <!-- LOADER -->
-            <div id="loader" class="text-center py-5 d-none">
-                <div class="spinner-border" style="color:#E37216;"></div>
-                <p class="mt-2 text-muted">Fetching orders...</p>
-            </div>
+        <div id="loader" class="orders-loading d-none">
+            <div class="spinner-border text-warning" role="status"></div>
+            <span>Fetching orders...</span>
+        </div>
 
-            <!-- TABLE -->
+        <div class="card-body p-0">
             <div class="table-responsive">
-                <table id="ordersTable" class="table table-bordered align-middle">
+                <table id="ordersTable" class="table orders-table align-middle mb-0">
                     <thead>
                         <tr>
                             <th>Order ID</th>
-                            <th>Token</th>
-                            <th>Amount</th>
+                            <th>Market</th>
+                            <th>Qty</th>
                             <th>Price</th>
-                            <th>Total</th>
                             <th>Status</th>
-                            <th>Created At</th>
+                            <th>Created</th>
+                            <th>Action</th>
                         </tr>
                     </thead>
                     <tbody id="ordersTableBody"></tbody>
                 </table>
             </div>
-
         </div>
     </div>
-
 </div>
 
+@push('styles')
 <style>
-    body { font-family: 'Inter', sans-serif; }
-
-    .rounded-4 { border-radius: 1rem !important; }
-
-    .table td, .table th {
-        padding: 1rem;
+    .orders-hero {
+        min-height: 136px; display:flex; align-items:center; justify-content:space-between;
+        padding:24px 28px; border-radius:16px; color:#fff;
+        background:linear-gradient(120deg,#202939,#394252);
+    }
+    .orders-hero h2 { font-size:2rem; font-weight:800; letter-spacing:-.04em; }
+    .orders-hero p { color:#C9D0DB; }
+    .orders-eyebrow { color:#F7B17D; font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.14em; }
+    .orders-summary { min-width:126px; text-align:center; padding:14px 18px; border:1px solid rgba(255,255,255,.12); border-radius:14px; background:rgba(255,255,255,.06); }
+    .orders-summary span { display:block; font-size:1.6rem; line-height:1; font-weight:800; }
+    .orders-summary small { display:block; margin-top:7px; color:#CDD3DD; }
+    .orders-card { overflow:hidden; border-radius:16px; }
+    .orders-card-header { min-height:76px; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 20px; border-bottom:1px solid #EEF0F4; }
+    .orders-card-header h5 { font-size:1rem; font-weight:800; }
+    .order-filter { width:150px; }
+    .orders-loading { height:86px; display:flex; align-items:center; justify-content:center; gap:10px; color:#667085; border-bottom:1px solid #EEF0F4; }
+    .orders-loading.d-none { display:none !important; }
+    .orders-table thead th { height:46px; padding:.65rem 1rem; color:#87909F; background:#F9FAFB; font-size:.68rem; text-transform:uppercase; letter-spacing:.07em; }
+    .orders-table tbody td { padding:.95rem 1rem; border-bottom:1px solid #F0F2F5; font-size:.84rem; }
+    .orders-table tbody tr:last-child td { border-bottom:0; }
+    .order-market { display:flex; align-items:center; gap:9px; }
+    .order-token { width:34px; height:34px; display:grid; place-items:center; border-radius:10px; background:#FFF3E8; color:#D56A13; font-size:.72rem; font-weight:800; }
+    .order-status { display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border-radius:999px; font-size:.72rem; font-weight:750; }
+    .order-status::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
+    .order-pending { color:#B54708; background:#FFFAEB; }
+    .order-completed { color:#168A59; background:#ECFDF3; }
+    .order-cancelled { color:#D92D20; background:#FEF3F2; }
+    .order-default { color:#667085; background:#F2F4F7; }
+    .mark-paid-btn { white-space:nowrap; border:1px solid #F9C68F; color:#C95D10; background:#FFF7EF; }
+    .mark-paid-btn:hover { color:#fff; background:#E37216; border-color:#E37216; }
+    .dataTables_wrapper .dataTables_info { padding:12px 20px; color:#667085; }
+    .dataTables_wrapper .dataTables_paginate { padding:10px 16px; }
+    @media (max-width:767.98px) {
+        .orders-hero { align-items:flex-start; flex-direction:column; }
+        .orders-summary { width:100%; }
+        .orders-card-header { align-items:flex-start; flex-direction:column; }
+        .orders-card-header > div:last-child { width:100%; }
+        .order-filter { flex:1; }
     }
 </style>
+@endpush
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
     const API_URL = "{{ auth()->user()->api_url }}";
@@ -73,6 +122,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const type = this.value;
         loadOrders(type);
     });
+
+    document.getElementById('refreshOrders').addEventListener('click', function () {
+        loadOrders(document.getElementById('orderType').value);
+    });
 });
 
 // ==========================
@@ -83,7 +136,14 @@ function initTable() {
         pageLength: 10,
         ordering: true,
         searching: true,
-        destroy: true
+        destroy: true,
+        responsive: true,
+        language: {
+            search: '',
+            searchPlaceholder: 'Search orders...',
+            zeroRecords: 'No matching orders found',
+            emptyTable: 'No orders available'
+        }
     });
 }
 
@@ -124,17 +184,15 @@ async function loadOrders(type = "pending") {
         table.clear();
 
         items.forEach(order => {
-
-            const total = (parseFloat(order.amount) * parseFloat(order.price)).toFixed(2);
-
             const statusBadge = getStatusBadge(order.status);
+            const market = `${escapeHtml(order.tokenId || '—')}/${escapeHtml(order.currencyId || '—')}`;
+            const token = escapeHtml((order.tokenId || '—').slice(0, 2));
 
             table.row.add([
-                order.id || '---',
-                `${order.tokenId}/${order.currencyId}`,
-                order.amount,
-                `₦${order.price}`,
-                `₦${total}`,
+                `<span class="fw-bold">${escapeHtml(order.id || '---')}</span>`,
+                `<div class="order-market"><span class="order-token">${token}</span><div><span class="fw-bold">${market}</span></div></div>`,
+                formatNumber(order.amount),
+                formatCurrency(order.price),
                 statusBadge,
                 formatDate(order.createDate),
                 getActionButtons(order)
@@ -142,10 +200,17 @@ async function loadOrders(type = "pending") {
         });
 
         table.draw();
+        document.getElementById('orderCount').textContent = items.length;
+        document.getElementById('orderSubtitle').textContent =
+            type === 'pending' ? 'Showing pending orders' : 'Showing all available orders';
 
     } catch (err) {
         console.error("Error loading orders:", err);
-        alert("Failed to load orders");
+        Swal.fire({
+            icon: 'error',
+            title: 'Unable to load orders',
+            text: err.message || 'Failed to load orders'
+        });
     } finally {
         loader.classList.add('d-none');
     }
@@ -193,15 +258,13 @@ function getActionButtons(order) {
 
     return `
         <button
-            class="btn btn-success btn-sm"
-            onclick="
-                markAsPaid(
-                    '${order.id}',
-                    '${paymentType}',
-                    '${paymentId}'
-                )
-            ">
-            <i class="bi bi-credit-card"></i>
+            class="btn mark-paid-btn btn-sm"
+            onclick='markAsPaid(
+                    ${JSON.stringify(String(order.id || ''))},
+                    ${JSON.stringify(String(paymentType))},
+                    ${JSON.stringify(String(paymentId))}
+                )'>
+            <i class="bi bi-credit-card me-1"></i>
             Mark Paid
         </button>
     `;
@@ -323,14 +386,12 @@ async function markAsPaid(
 // STATUS BADGE
 // ==========================
 function getStatusBadge(status) {
-
     const map = {
-        10: '<span class="badge bg-warning text-dark">Pending</span>',
-        20: '<span class="badge bg-success">Completed</span>',
-        30: '<span class="badge bg-danger">Cancelled</span>'
+        10: '<span class="order-status order-pending">Pending</span>',
+        20: '<span class="order-status order-completed">Completed</span>',
+        30: '<span class="order-status order-cancelled">Cancelled</span>'
     };
-
-    return map[status] || `<span class="badge bg-secondary">${status}</span>`;
+    return map[String(status)] || `<span class="order-status order-default">${escapeHtml(status ?? 'Unknown')}</span>`;
 }
 
 // ==========================
@@ -338,9 +399,34 @@ function getStatusBadge(status) {
 // ==========================
 function formatDate(timestamp) {
     if (!timestamp) return '---';
+    const value = Number(timestamp);
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '---' : date.toLocaleString([], {
+        year: 'numeric',
+        month: 'short',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
 
-    const date = new Date(parseInt(timestamp));
-    return date.toLocaleString();
+function formatNumber(value) {
+    const number = Number(value);
+    return Number.isFinite(number)
+        ? number.toLocaleString(undefined, { maximumFractionDigits: 8 })
+        : '---';
+}
+
+function formatCurrency(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return '---';
+    return `₦${number.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function escapeHtml(value) {
+    const element = document.createElement('div');
+    element.textContent = String(value);
+    return element.innerHTML;
 }
 </script>
 

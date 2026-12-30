@@ -47,13 +47,21 @@ class MarkPaidController extends Controller
             'last_error' => null,
         ]);
 
+        if ($enabled) {
+            \Illuminate\Support\Facades\Artisan::call('mark-paid:run', [
+                '--user' => $request->user()->id,
+            ]);
+            $automation = $automation->fresh();
+        }
+
         return response()->json([
             'status' => true,
             'enabled' => $automation->enabled,
+            'success' => !$enabled || $automation->last_status !== 'error',
             'message' => $enabled
                 ? 'Mark as paid automation started.'
                 : 'Mark as paid automation stopped.',
-            'automation' => $automation->fresh(),
+            'automation' => $automation,
         ]);
     }
 
@@ -66,8 +74,10 @@ class MarkPaidController extends Controller
         $automation = MarkPaidAutomation::where('user_id', $request->user()->id)->first();
 
         return response()->json([
-            'status' => true,
-            'message' => 'Automation check completed.',
+            'status' => $automation && $automation->last_status !== 'error',
+            'message' => $automation && $automation->last_status === 'error'
+                ? $automation->last_error
+                : 'Automation check completed.',
             'automation' => $automation,
             'output' => trim(\Illuminate\Support\Facades\Artisan::output()),
         ]);

@@ -448,6 +448,24 @@ def pending_orders(data):
         return jsonify({"error": str(e)}), 500
 
 
+@app.route("/api/order-details", methods=["POST"])
+@require_api_keys
+def order_details(data):
+    try:
+        api = get_api(data)
+        order_id = data.get("orderId")
+        if not order_id:
+            return jsonify({
+                "status": False,
+                "error": "orderId is required"
+            }), 400
+
+        result = api.get_order_details(orderId=str(order_id))
+        return jsonify(result)
+    except Exception as e:
+        return jsonify({"status": False, "error": str(e)}), 500
+
+
 # =========================
 # 📊 MARKET ANALYSIS
 # =========================

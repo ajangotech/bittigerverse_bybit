@@ -15,14 +15,6 @@
                 </button>
             </div>
 
-            <div class="alert alert-info d-flex align-items-center" role="alert">
-                <i class="bi bi-info-circle-fill me-2"></i>
-                <div>
-                    Keep Laravel's scheduler running with <code>php artisan schedule:work</code>.
-                    Turning this off stops automatic checks immediately.
-                </div>
-            </div>
-
             <div class="row g-3 mb-4">
                 <div class="col-md-3">
                     <div class="border rounded-4 p-3 h-100">

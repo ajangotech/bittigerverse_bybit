@@ -59,7 +59,7 @@ class RunMarkPaidAutomation extends Command
                 'api_key' => $user->bybit_api_key,
                 'api_secret' => $user->bybit_api_secret,
                 'page' => 1,
-                'size' => 100,
+                'size' => 10,
             ];
 
             $pendingResponse = Http::timeout(30)
@@ -67,7 +67,13 @@ class RunMarkPaidAutomation extends Command
                 ->post($baseUrl.'/pending-orders', $credentials);
 
             if (!$pendingResponse->ok()) {
-                throw new \RuntimeException('Pending order check failed: HTTP '.$pendingResponse->status());
+                $pendingError = $pendingResponse->json('error')
+                    ?? $pendingResponse->json('ret_msg')
+                    ?? trim($pendingResponse->body());
+                throw new \RuntimeException(
+                    'Pending order check failed (HTTP '.$pendingResponse->status().'): '
+                    .($pendingError ?: 'Unknown API error')
+                );
             }
 
             $pendingData = $pendingResponse->json();
@@ -77,6 +83,8 @@ class RunMarkPaidAutomation extends Command
 
             $marked = 0;
             $failed = 0;
+            $failureDetails = [];
+            $defaultPayment = null;
 
             foreach ($orders as $order) {
                 if ((string) ($order['status'] ?? '') !== '10') {
@@ -91,8 +99,77 @@ class RunMarkPaidAutomation extends Command
                     ?? $order['paymentId']
                     ?? '';
 
+                if ((string) $paymentType === '' || (string) $paymentId === '') {
+                    $detailsResponse = Http::timeout(30)
+                        ->acceptJson()
+                        ->post($baseUrl.'/order-details', [
+                            'api_key' => $user->bybit_api_key,
+                            'api_secret' => $user->bybit_api_secret,
+                            'orderId' => (string) $order['id'],
+                        ]);
+
+                    if ($detailsResponse->ok()) {
+                        $details = $detailsResponse->json('result')
+                            ?? $detailsResponse->json();
+                        $paymentTerms = $details['paymentTermList']
+                            ?? $details['paymentInfo']
+                            ?? [];
+
+                        if (is_array($paymentTerms) && isset($paymentTerms[0])) {
+                            $paymentType = $paymentType ?: (
+                                $paymentTerms[0]['paymentType']
+                                ?? $paymentTerms[0]['type']
+                                ?? ''
+                            );
+                            $paymentId = $paymentId ?: (
+                                $paymentTerms[0]['paymentId']
+                                ?? $paymentTerms[0]['id']
+                                ?? ''
+                            );
+                        }
+                    }
+                }
+
+                if ((string) $paymentType === '' || (string) $paymentId === '') {
+                    if ($defaultPayment === null) {
+                        $paymentTypesResponse = Http::timeout(30)
+                            ->acceptJson()
+                            ->post($baseUrl.'/payment-types', [
+                                'api_key' => $user->bybit_api_key,
+                                'api_secret' => $user->bybit_api_secret,
+                            ]);
+
+                        if ($paymentTypesResponse->ok()) {
+                            $paymentTypes = $paymentTypesResponse->json('result')
+                                ?? $paymentTypesResponse->json('items')
+                                ?? [];
+
+                            foreach ($paymentTypes as $paymentTypeOption) {
+                                if (isset($paymentTypeOption['online']) && (int) $paymentTypeOption['online'] !== 1) {
+                                    continue;
+                                }
+
+                                $defaultPayment = [
+                                    'paymentType' => $paymentTypeOption['paymentConfigVo']['paymentName']
+                                        ?? $paymentTypeOption['paymentType']
+                                        ?? $paymentTypeOption['paymentMethod']
+                                        ?? '',
+                                    'paymentId' => $paymentTypeOption['id']
+                                        ?? $paymentTypeOption['paymentId']
+                                        ?? '',
+                                ];
+                                break;
+                            }
+                        }
+                    }
+
+                    $paymentType = $paymentType ?: ($defaultPayment['paymentType'] ?? '');
+                    $paymentId = $paymentId ?: ($defaultPayment['paymentId'] ?? '');
+                }
+
                 if ((string) $order['id'] === '' || (string) $paymentType === '' || (string) $paymentId === '') {
                     $failed++;
+                    $failureDetails[] = 'Order '.$order['id'].': payment type or payment ID is unavailable';
                     continue;
                 }
 
@@ -119,12 +196,16 @@ class RunMarkPaidAutomation extends Command
                     $marked++;
                 } else {
                     $failed++;
+                    $failureDetails[] = 'Order '.$order['id'].': '
+                        .($markData['ret_msg'] ?? $markData['retMsg'] ?? $markData['error'] ?? 'mark as paid rejected');
                 }
             }
 
             $automation->update([
                 'last_status' => 'success',
-                'last_error' => $failed > 0 ? "{$failed} order(s) could not be marked as paid." : null,
+                'last_error' => $failed > 0
+                    ? implode(' | ', array_slice($failureDetails, 0, 3))
+                    : null,
                 'last_checked_at' => now(),
                 'last_marked_at' => $marked > 0 ? now() : $automation->last_marked_at,
                 'checked_count' => $automation->checked_count + count($orders),
