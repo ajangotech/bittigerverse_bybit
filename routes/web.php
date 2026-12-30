@@ -41,6 +41,7 @@ Route::middleware('auth')->group(function () {
     
     Route::post('/dashboard/users/{id}/status', [UserController::class, 'updateStatus']);
     Route::post('/dashboard/users', [UserController::class, 'store']);
+    Route::put('/dashboard/users/{id}', [UserController::class, 'update']);
     Route::delete('/dashboard/users/{id}', [UserController::class, 'destroy']);
 
     Route::get('/dashboard/payments', [PaymentController::class, 'index'])->name('dashboard.payments');

@@ -22,6 +22,8 @@
     .password-wrap { position:relative; }
     .password-wrap .form-control { padding-right:48px; }
     .modal-password-toggle { position:absolute; right:7px; top:50%; transform:translateY(-50%); width:36px; height:36px; border:0; background:transparent; color:#667085; border-radius:8px; }
+    .edit-user-modal .modal-content { border-radius:18px; }
+    .edit-user-modal .modal-header, .edit-user-modal .modal-footer { border-color:#EEF0F4; }
     @media (max-width:767.98px) { .users-hero { align-items:flex-start; flex-direction:column; padding:20px; } .users-card-header { align-items:flex-start; flex-direction:column; } }
 </style>
 @endpush
@@ -90,9 +92,14 @@
                             </td>
                             <td><div class="api-url small text-muted">{{ $user->api_url ?: 'Not configured' }}</div></td>
                             <td>
-                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteUser({{ $user->id }})">
-                                    <i class="bi bi-trash me-1"></i> Delete
-                                </button>
+                                <div class="d-flex gap-1">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="openEditUser({{ $user->id }})">
+                                        <i class="bi bi-pencil-square me-1"></i> Edit
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteUser({{ $user->id }})">
+                                        <i class="bi bi-trash me-1"></i> Delete
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                         @empty
@@ -156,9 +163,94 @@
     </div>
 </div>
 
+<div class="modal fade edit-user-modal" id="editUserModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header px-4 py-3">
+                <div>
+                    <span class="text-muted small text-uppercase fw-bold">User Administration</span>
+                    <h5 class="modal-title fw-bold mb-0">Edit User</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <input type="hidden" id="edit_user_id">
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label class="form-label" for="edit_first_name">First Name</label>
+                        <input type="text" id="edit_first_name" class="form-control" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label" for="edit_last_name">Last Name</label>
+                        <input type="text" id="edit_last_name" class="form-control" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label" for="edit_email">Email</label>
+                        <input type="email" id="edit_email" class="form-control" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label" for="edit_password">New Password</label>
+                        <div class="password-wrap">
+                            <input type="password" id="edit_password" class="form-control" placeholder="Leave blank to keep current password">
+                            <button type="button" class="modal-password-toggle" data-target="edit_password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label" for="edit_bybit_api_key">Bybit API Key</label>
+                        <input type="text" id="edit_bybit_api_key" class="form-control">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label" for="edit_bybit_api_secret">Bybit API Secret</label>
+                        <div class="password-wrap">
+                            <input type="password" id="edit_bybit_api_secret" class="form-control">
+                            <button type="button" class="modal-password-toggle" data-target="edit_bybit_api_secret" aria-label="Show API secret"><i class="bi bi-eye"></i></button>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label" for="edit_api_url">API URL</label>
+                        <input type="text" id="edit_api_url" class="form-control" placeholder="https://example.com/api">
+                    </div>
+                    <div class="col-sm-3">
+                        <label class="form-label" for="edit_status">Status</label>
+                        <select id="edit_status" class="form-select">
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                            <option value="suspended">Suspended</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-3">
+                        <label class="form-label" for="edit_role">Role</label>
+                        <select id="edit_role" class="form-select">
+                            <option value="user">User</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer px-4 py-3">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="updateUserBtn" class="btn text-white px-4" style="background:#3977C7;" onclick="updateUser()">
+                    <i class="bi bi-check2-circle me-1"></i> Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @push('scripts')
 <script>
     const userCsrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '{{ csrf_token() }}';
+    const editUsers = @json($users->map(fn ($user) => [
+        'id' => $user->id,
+        'first_name' => $user->first_name,
+        'last_name' => $user->last_name,
+        'email' => $user->email,
+        'bybit_api_key' => $user->bybit_api_key,
+        'bybit_api_secret' => $user->bybit_api_secret,
+        'api_url' => $user->api_url,
+        'status' => $user->status,
+        'role' => $user->role,
+    ])->keyBy('id')->toArray());
 
     document.querySelectorAll('.modal-password-toggle').forEach(button => {
         button.addEventListener('click', function () {
@@ -203,6 +295,73 @@
             const modalInstance = window.bootstrap?.Modal?.getInstance(modalEl);
             if (modalInstance) modalInstance.hide();
             alert('User created successfully!');
+            location.reload();
+        } catch (error) {
+            alert(error.message);
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    function openEditUser(id) {
+        const user = editUsers[String(id)];
+        if (!user) {
+            alert('User data could not be loaded.');
+            return;
+        }
+
+        document.getElementById('edit_user_id').value = user.id;
+        document.getElementById('edit_first_name').value = user.first_name || '';
+        document.getElementById('edit_last_name').value = user.last_name || '';
+        document.getElementById('edit_email').value = user.email || '';
+        document.getElementById('edit_password').value = '';
+        document.getElementById('edit_bybit_api_key').value = user.bybit_api_key || '';
+        document.getElementById('edit_bybit_api_secret').value = user.bybit_api_secret || '';
+        document.getElementById('edit_api_url').value = user.api_url || '';
+        document.getElementById('edit_status').value = user.status || 'active';
+        document.getElementById('edit_role').value = user.role || 'user';
+
+        const modal = new bootstrap.Modal(document.getElementById('editUserModal'));
+        modal.show();
+    }
+
+    async function updateUser() {
+        const id = document.getElementById('edit_user_id').value;
+        const btn = document.getElementById('updateUserBtn');
+        const password = document.getElementById('edit_password').value;
+
+        const payload = {
+            first_name: document.getElementById('edit_first_name').value.trim(),
+            last_name: document.getElementById('edit_last_name').value.trim(),
+            email: document.getElementById('edit_email').value.trim(),
+            bybit_api_key: document.getElementById('edit_bybit_api_key').value.trim(),
+            bybit_api_secret: document.getElementById('edit_bybit_api_secret').value.trim(),
+            api_url: document.getElementById('edit_api_url').value.trim(),
+            status: document.getElementById('edit_status').value,
+            role: document.getElementById('edit_role').value,
+        };
+
+        if (password) payload.password = password;
+
+        if (btn) btn.disabled = true;
+        try {
+            const response = await fetch(`/dashboard/users/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': userCsrfToken
+                },
+                body: JSON.stringify(payload)
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || result.status !== 'success') {
+                throw new Error(result.message || Object.values(result.errors || {}).flat().join(' ') || 'Failed to update user');
+            }
+
+            const modalInstance = bootstrap.Modal.getInstance(document.getElementById('editUserModal'));
+            if (modalInstance) modalInstance.hide();
+            alert('User information updated successfully!');
             location.reload();
         } catch (error) {
             alert(error.message);
