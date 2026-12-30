@@ -354,8 +354,9 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    async function fetchTopperPrice() {
-        if (!tracking || !activeAd || updatingAd) return null;
+    async function fetchTopperPrice(allowStopped = false) {
+        if (!activeAd || updatingAd) return null;
+        if (!tracking && !allowStopped) return null;
 
         abortTopperRequest();
         topperAbortController = new AbortController();
@@ -532,7 +533,7 @@ document.addEventListener('DOMContentLoaded', function () {
         merchantSelect.innerHTML = '<option value="TOPPER-BTC">⭐ TOPPER-BTC | Loading...</option>';
         lastSuccessfulUpdateTime = Date.now();
         saveState();
-        await fetchTopperPrice();
+        await fetchTopperPrice(true);
     });
 
     merchantSelect.addEventListener('change', function () {
@@ -550,7 +551,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         if (!tracking) {
             if (topperPrice === null) {
-                await fetchTopperPrice();
+                await fetchTopperPrice(true);
             }
             if (topperPrice === null) {
                 toast('The TOPPER limit could not be loaded.', 'error');
