@@ -3,7 +3,6 @@
 @section('content')
 <div id="toast" class="app-toast"></div>
 
-@push('styles')
 <style>
     .market-hero {
         min-height:132px; display:flex; align-items:center; justify-content:space-between; gap:20px;
@@ -50,7 +49,6 @@
     @media (max-width:991.98px) { .market-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .filter-button { width:100%; } .market-table { table-layout:auto; } }
     @media (max-width:575.98px) { .market-hero { align-items:flex-start; flex-direction:column; } .market-filter-grid { grid-template-columns:1fr; } .market-card-header { align-items:flex-start; flex-direction:column; } }
 </style>
-@endpush
 
 <div class="container-fluid px-0">
     <div class="market-hero">
