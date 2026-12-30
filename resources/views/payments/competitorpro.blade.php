@@ -550,17 +550,21 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
         if (!tracking) {
-            if (topperPrice === null) {
-                await fetchTopperPrice(true);
-            }
-            if (topperPrice === null) {
+            updatingAd = false;
+            targetAdPrice = null;
+            const resumedPrice = await fetchTopperPrice(true);
+            if (!resumedPrice) {
                 toast('The TOPPER limit could not be loaded.', 'error');
                 return;
             }
+
+            topperPrice = resumedPrice;
+            lastMerchantPrice = resumedPrice;
             setTrackingState(true);
             lastSuccessfulUpdateTime = Date.now();
+            startTopperPolling();
             await competitorProRequest('/dashboard/competitorpro/toggle', currentStatePayload({tracking: true}));
-            await updateAdPrice(topperPrice);
+            await updateAdPrice(resumedPrice);
             toast('Competitor Pro tracking started.');
         } else {
             setTrackingState(false);
