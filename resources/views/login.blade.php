@@ -125,7 +125,8 @@
                             <input class="form-check-input" type="checkbox" value="1" id="remember" name="remember">
                             <label class="form-check-label small" for="remember">Keep me signed in</label>
                         </div>
-                        <a href="/register" class="register-link small">Create account</a>
+                        <!-- 
+                        <a href="/register" class="register-link small">Create account</a> !-->
                     </div>
 
                     <button type="submit" class="btn btn-primary w-100" id="submitBtn">

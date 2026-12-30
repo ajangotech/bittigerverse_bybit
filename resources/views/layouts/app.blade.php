@@ -20,6 +20,7 @@
     <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
 
     <link rel="shortcut icon" href="/logo.png" type="image/x-icon">
+    @stack('styles')
 
     <style>
         :root { --brand-primary:#E37216; --brand-soft:#FFF4E8; --bg-color:#F3F5F9; --sidebar-width:264px; --ink:#172033; }
@@ -44,7 +45,51 @@
         .modal-content { border-radius:18px; }
         .mobile-header { background:rgba(255,255,255,.96); padding:.9rem 1rem; border-bottom:1px solid #e0e0e0; display:flex; align-items:center; justify-content:space-between; }
         .mobile-header .brand-logo { margin:0; }
-        @media (max-width:767.98px) { .content { padding:1rem; } }
+        .card { border-radius:16px; }
+        .card-header, .card-footer { background:#fff; }
+        .table { --bs-table-bg:transparent; }
+        .table > :not(caption) > * > * { padding:.85rem 1rem; border-bottom-color:#EEF1F5; }
+        .table thead th { color:#7E8797; background:#F9FAFB; font-size:.72rem; text-transform:uppercase; letter-spacing:.055em; border-bottom:1px solid #E9EDF3; }
+        .table-hover tbody tr { transition:.15s ease; }
+        .table-hover tbody tr:hover { background:#FBFCFD; }
+        .badge { border-radius:999px; padding:.48em .68em; font-weight:700; }
+        .bg-primary { background:#3977C7 !important; }
+        .bg-dark { background:#344054 !important; }
+        .btn-dark { background:#344054; border-color:#344054; }
+        .btn-dark:hover { background:#202939; border-color:#202939; }
+        .btn-light { border:1px solid #E5E8EE; color:#344054; background:#fff; }
+        .btn-light:hover { border-color:#D5DAE3; background:#F8F9FB; color:#172033; }
+        .btn-outline-secondary { border-color:#D5DAE3; color:#667085; }
+        .btn-outline-secondary:hover { background:#344054; border-color:#344054; }
+        .btn-outline-danger { border-color:#FECDCA; color:#D92D20; }
+        .btn-outline-danger:hover { background:#D92D20; border-color:#D92D20; }
+        .input-group-text { border-color:#D8DEE8; }
+        .form-label { color:#344054; font-weight:600; }
+        .alert { border:0; border-radius:12px; }
+        .app-toast {
+            position:fixed; right:24px; bottom:24px; z-index:1090; max-width:min(360px,calc(100vw - 48px));
+            padding:13px 16px; border-radius:12px; color:#fff; background:#344054;
+            box-shadow:0 14px 34px rgba(27,39,58,.22); opacity:0; transform:translateY(16px);
+            pointer-events:none; transition:.22s ease;
+        }
+        .app-toast.show { opacity:1; transform:translateY(0); }
+        .app-toast.success { background:#168A59; }
+        .app-toast.error { background:#344054; border-left:4px solid #E37216; }
+        .offcanvas { border:0; }
+        .dropdown-menu { border:1px solid #ECEFF3; border-radius:12px; box-shadow:0 16px 35px rgba(27,39,58,.12); padding:.5rem; }
+        .dropdown-item { border-radius:8px; padding:.65rem .75rem; }
+        .dropdown-item:hover { background:#F7F8FA; }
+        .modal-header { border-bottom:1px solid #EEF1F5; }
+        .modal-footer { border-top:1px solid #EEF1F5; }
+        .modal-title { font-weight:800; }
+        .dataTables_wrapper .dataTables_filter input,
+        .dataTables_wrapper .dataTables_length select { border:1px solid #D8DEE8; border-radius:9px; padding:.45rem .65rem; }
+        .dataTables_wrapper .dataTables_paginate .paginate_button { border-radius:8px !important; }
+        @media (max-width:767.98px) {
+            .content { padding:1rem; }
+            .navbar { margin-bottom:1rem !important; }
+            .table > :not(caption) > * > * { padding:.75rem .65rem; }
+        }
     </style>
 </head>
 <body>
@@ -73,6 +118,7 @@
                 <div class="container-fluid">
 
                     <div>
+                        <span class="text-muted small d-block">Workspace</span>
                         <h6 class="mb-0 fw-bold">Dashboard</h6>
                     </div>
 

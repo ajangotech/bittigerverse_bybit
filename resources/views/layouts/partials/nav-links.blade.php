@@ -56,8 +56,7 @@
         @endif
     @endauth
 
-    {{-- ✅ ADD PENDING ORDERS  --}} 
-    <a class="nav-link {{ request()->is('/dashboard/orders*') ? 'active' : '' }}"
+    <a class="nav-link {{ request()->is('dashboard/orders*') ? 'active' : '' }}"
         href="/dashboard/orders">
         <i class="bi bi-hourglass-split me-2"></i> Pending Orders
     </a>
