@@ -226,6 +226,7 @@
 
         let updatingAd = false;
         let merchantPollRequest = null;
+        let adSelectionGeneration = 0;
 
 
 
@@ -434,8 +435,8 @@
             'change',
 
             async function () {
-
-
+                adSelectionGeneration++;
+                const currentSelection = adSelectionGeneration;
 
                 const ad = adsData.find(
 
@@ -644,26 +645,12 @@
         */
 
         async function fetchCompetitors() {
-
-
-
-            if (
-
-
-
-                !selectedToken ||
-
-                !selectedCurrency
-
-
-
-            ) {
-
+            if (!selectedToken || !selectedCurrency) {
                 return;
-
             }
 
-
+            const requestGeneration = adSelectionGeneration;
+            const requestAdId = document.getElementById('adId').value;
 
             try {
                 merchantPollRequest = new AbortController();
@@ -709,12 +696,19 @@
 
                     await res.json();
 
-
-
-                if (!data.status) {
-
+                if (
+                    requestGeneration !== adSelectionGeneration ||
+                    String(requestAdId) !== String(document.getElementById('adId').value)
+                ) {
                     return;
+                }
 
+                if (!res.ok || !data.status) {
+                    merchantSelect.innerHTML =
+                        '<option value="">No competitors available</option>';
+                    document.getElementById('trackingStatus').innerHTML = 'Waiting for market data';
+                    document.getElementById('trackingHeaderState').innerHTML = 'Waiting';
+                    return;
                 }
 
 
@@ -723,13 +717,25 @@
 
                     data.top_10_competitors || [];
 
+                if (!competitors.length) {
+                    merchantSelect.innerHTML =
+                        '<option value="">No competitors found</option>';
+                    document.getElementById('trackingStatus').innerHTML = 'Waiting for competitors';
+                    document.getElementById('trackingHeaderState').innerHTML = 'Waiting';
+                    return;
+                }
+
 
 
                 renderCompetitors();
 
-
-
                 if (
+                    !tracking
+                ) {
+                    document.getElementById('trackingStatus').innerHTML = 'Ready — select merchant';
+                    document.getElementById('trackingHeaderState').innerHTML = 'Ready';
+                    document.getElementById('trackingHeaderState').className = 'tracking-state';
+                } else if (
 
                     tracking &&
 
@@ -744,9 +750,13 @@
 
 
             } catch (e) {
-
-                console.log(e);
-
+                if (e.name !== 'AbortError') {
+                    console.log(e);
+                    merchantSelect.innerHTML =
+                        '<option value="">Market fetch unavailable</option>';
+                    document.getElementById('trackingStatus').innerHTML = 'Waiting for market data';
+                    document.getElementById('trackingHeaderState').innerHTML = 'Waiting';
+                }
             }
 
         }
@@ -1390,6 +1400,8 @@
 
 
         async function updateAdPrice(newPrice) {
+            const updateSelectionGeneration = adSelectionGeneration;
+            const updateAdId = document.getElementById('adId').value;
 
 
 
@@ -1418,6 +1430,13 @@
             // Loop indefinitely until the update successfully hits the backend
 
             while (true) {
+                if (
+                    updateSelectionGeneration !== adSelectionGeneration ||
+                    String(updateAdId) !== String(document.getElementById('adId').value)
+                ) {
+                    updatingAd = false;
+                    return;
+                }
 
 
 
