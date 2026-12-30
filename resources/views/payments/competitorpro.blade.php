@@ -288,6 +288,7 @@ document.addEventListener('DOMContentLoaded', function () {
             topper_interval_ms: Math.round(topperIntervalSec * 1000),
             latest_topper_price: topperPrice,
             last_merchant_price: lastMerchantPrice,
+            last_successful_update_at: new Date(lastSuccessfulUpdateTime).toISOString(),
             ...extra
         };
     }
@@ -315,6 +316,9 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             topperPrice = tracker.latest_topper_price ? Number(tracker.latest_topper_price) : null;
             lastMerchantPrice = tracker.last_merchant_price ? Number(tracker.last_merchant_price) : null;
+            lastSuccessfulUpdateTime = tracker.last_successful_update_at
+                ? new Date(tracker.last_successful_update_at).getTime()
+                : Date.now();
 
             const storedAd = tracker.ad_payload || {};
             if (storedAd.id) {

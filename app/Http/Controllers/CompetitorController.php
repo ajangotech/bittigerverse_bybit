@@ -90,6 +90,7 @@ class CompetitorController extends Controller
             'topper_interval_ms' => 'integer|min:200|max:10000',
             'latest_topper_price' => 'nullable|numeric',
             'last_merchant_price' => 'nullable|numeric',
+            'last_successful_update_at' => 'nullable|date',
         ]);
 
         $tracker = CompetitorProTracker::updateOrCreate(
@@ -118,6 +119,7 @@ class CompetitorController extends Controller
             'topper_interval_ms' => 'integer|min:200|max:10000',
             'latest_topper_price' => 'nullable|numeric',
             'last_merchant_price' => 'nullable|numeric',
+            'last_successful_update_at' => 'nullable|date',
         ]);
 
         $tracking = (bool) $validated['tracking'];
@@ -128,7 +130,7 @@ class CompetitorController extends Controller
                 'ad_payload' => $validated['ad_payload'] ?? [],
                 'status' => $tracking ? 'Tracking Active' : 'Stopped',
                 'last_error' => null,
-                'last_successful_update_at' => $tracking ? now() : null,
+                'last_successful_update_at' => $validated['last_successful_update_at'] ?? ($tracking ? now() : null),
             ]
         );
 
