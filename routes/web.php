@@ -60,6 +60,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard/competitor', [CompetitorController::class, 'competitor'])->name('dashboard.competitor');
 
     Route::get('/dashboard/competitorpro', [CompetitorController::class, 'competitorpro'])->name('dashboard.competitorpro');
+    Route::get('/dashboard/competitorpro/status', [CompetitorController::class, 'competitorProStatus'])->name('dashboard.competitorpro.status');
+    Route::post('/dashboard/competitorpro/save', [CompetitorController::class, 'saveCompetitorPro'])->name('dashboard.competitorpro.save');
+    Route::post('/dashboard/competitorpro/toggle', [CompetitorController::class, 'toggleCompetitorPro'])->name('dashboard.competitorpro.toggle');
 
     Route::get('/dashboard/switchmerchant', [CompetitorController::class, 'switchmerchant'])->name('dashboard.switchmerchant');
 

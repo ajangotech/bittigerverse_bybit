@@ -214,6 +214,47 @@
         let targetAdPrice = null;
         let plusFetching = false;
 
+        async function competitorProRequest(url, payload = null) {
+            const options = {
+                method: payload === null ? 'GET' : 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                }
+            };
+            if (payload !== null) {
+                options.headers['Content-Type'] = 'application/json';
+                options.body = JSON.stringify(payload);
+            }
+            const response = await fetch(url, options);
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.message || data.error || 'Competitor Pro request failed.');
+            }
+            return data;
+        }
+
+        function competitorProPayload() {
+            return {
+                ad_payload: competitorAd || {},
+                merchant_id: selectedMerchantId || 'TOPPER-BTC',
+                merchant_name: selectedMerchantName || 'TOPPER-BTC',
+                plus_mode: Boolean(plusModeToggle?.checked),
+                timer_ms: activeTimerMs(),
+                topper_interval_ms: Math.round((parseFloat(topperIntervalSlider.value) || 1) * 1000),
+                latest_topper_price: Number(topperMerchant.price) || null,
+                last_merchant_price: Number(lastMerchantPrice) || null
+            };
+        }
+
+        async function saveCompetitorProState() {
+            try {
+                await competitorProRequest('/dashboard/competitorpro/save', competitorProPayload());
+            } catch (error) {
+                console.error('Failed to save Competitor Pro state:', error);
+            }
+        }
+
         // Abort controller for the in-flight /ad-price-limit request, so an
         // update can stop it immediately instead of racing it (rate limits).
         let topperAbortController = null;
@@ -301,15 +342,21 @@
             topperIntervalSec = parseFloat(topperIntervalSlider.value) || 0.2;
             topperIntervalLabel.innerHTML = `${topperIntervalSec.toFixed(1)} sec`;
             startPolling();
+            saveCompetitorProState();
         });
         marketIntervalSlider.addEventListener('input', () => {
             marketIntervalSec = parseFloat(marketIntervalSlider.value) || 0.2;
             marketIntervalLabel.innerHTML = `${marketIntervalSec.toFixed(1)} sec`;
             startPolling();
+            saveCompetitorProState();
         });
 
         function activeTimerMs() {
             return parseInt(plusTimer?.value) || 180000;
+        }
+
+        if (plusTimer) {
+            plusTimer.addEventListener('change', saveCompetitorProState);
         }
 
         if (plusModeToggle) {
@@ -318,6 +365,7 @@
                     lastSuccessfulUpdateTime = Date.now();
                     toast('Competitor Plus Activated');
                 }
+                saveCompetitorProState();
             });
         }
 
@@ -349,7 +397,48 @@
                 toast('Failed to load advertisements.', 'error');
             }
         }
-        loadAds();
+        loadAds().finally(loadPersistedCompetitorPro);
+
+        async function loadPersistedCompetitorPro() {
+            try {
+                const data = await competitorProRequest('/dashboard/competitorpro/status');
+                const tracker = data.tracker;
+                if (!tracker) return;
+
+                if (tracker.plus_mode) plusModeToggle.checked = true;
+                if ([60000,90000,120000,150000,180000,210000,240000,270000,300000,330000,360000,390000,420000]
+                    .includes(Number(tracker.timer_ms))) {
+                    plusTimer.value = String(tracker.timer_ms);
+                }
+
+                const topperMs = Number(tracker.topper_interval_ms) || 1000;
+                topperIntervalSec = Math.max(0.2, topperMs / 1000);
+                topperIntervalSlider.value = String(Math.min(10, topperIntervalSec));
+                topperIntervalLabel.innerHTML = `${topperIntervalSec.toFixed(1)} sec`;
+
+                const payloadAd = tracker.ad_payload || {};
+                if (payloadAd.id) {
+                    competitorAdsSelect.value = String(payloadAd.id);
+                    competitorAdsSelect.dispatchEvent(new Event('change'));
+                }
+
+                if (tracker.latest_topper_price) {
+                    topperMerchant.price = Number(tracker.latest_topper_price);
+                }
+
+                if (tracker.tracking) {
+                    tracking = true;
+                    selectedMerchantId = tracker.merchant_id || 'TOPPER-BTC';
+                    selectedMerchantName = tracker.merchant_name || 'TOPPER-BTC';
+                    document.getElementById('trackingStatus').innerHTML = 'Tracking Active';
+                    trackingToggleBtn.disabled = false;
+                    trackingToggleBtn.className = 'btn btn-danger fw-bold flex-grow-1';
+                    trackingToggleBtn.innerHTML = '<i class="bi bi-stop-fill"></i> Stop';
+                }
+            } catch (error) {
+                console.error('Failed to restore Competitor Pro state:', error);
+            }
+        }
 
         /*
         |------------------------------------------------------------------------
@@ -397,6 +486,7 @@
             document.getElementById('adId').value = ad.id;
 
             renderAdPanel(competitorAd);
+            saveCompetitorProState();
 
             topperMerchant.price = 'Loading...';
             await fetchTopperPrice();
@@ -549,6 +639,7 @@
             renderAdPanel(activeAd());
 
             trackingToggleBtn.disabled = false;
+            saveCompetitorProState();
 
             toast(`${selectedMerchantName} selected. Press Start to begin tracking.`);
         });
@@ -584,6 +675,11 @@
                     await updateAdPrice(currentPrice);
                 }
 
+                await competitorProRequest('/dashboard/competitorpro/toggle', {
+                    ...competitorProPayload(),
+                    tracking: true
+                });
+
                 toast(`Tracking started for ${selectedMerchantName}`);
             } else {
                 tracking = false;
@@ -592,6 +688,11 @@
                 trackingToggleBtn.className = 'btn btn-success fw-bold flex-grow-1';
                 trackingToggleBtn.innerHTML = '<i class="bi bi-play-fill"></i> Start';
                 document.getElementById('trackingStatus').innerHTML = 'Stopped';
+
+                await competitorProRequest('/dashboard/competitorpro/toggle', {
+                    ...competitorProPayload(),
+                    tracking: false
+                });
 
                 toast('Tracking stopped.', 'error');
             }

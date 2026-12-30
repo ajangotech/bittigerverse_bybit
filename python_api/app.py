@@ -130,6 +130,36 @@ def _store_price_limit(ad_id, payload):
     _price_limit_cache[ad_id] = {"ts": time.time(), "payload": payload}
 
 
+def parse_bybit_price_limits(error_message):
+    """Extract Bybit P2P allowed minimum/maximum prices from an API error."""
+    if not error_message:
+        return None
+
+    text = str(error_message)
+    patterns = (
+        r"lower than\s+([\d,.]+)\s+or higher than\s+([\d,.]+)",
+        r"not less than\s+([\d,.]+)\s+and not greater than\s+([\d,.]+)",
+        r"(?:minimum|min)[\s:=]+([\d,.]+).*?(?:maximum|max)[\s:=]+([\d,.]+)",
+    )
+
+    for pattern in patterns:
+        match = re.search(pattern, text, flags=re.IGNORECASE)
+        if not match:
+            continue
+
+        minimum_price = match.group(1).replace(",", "").rstrip("0").rstrip(".")
+        maximum_price = match.group(2).replace(",", "").rstrip("0").rstrip(".")
+
+        if not minimum_price:
+            minimum_price = "0"
+        if not maximum_price:
+            continue
+
+        return minimum_price, maximum_price
+
+    return None
+
+
 @app.route("/", methods=["GET"])
 def home():
     return jsonify(
@@ -252,12 +282,10 @@ def ad_price_limit(data):
 
         except Exception as e:
             error_message = str(e)
-            pattern = r"lower than\s+([\d.]+)\s+or higher than\s+([\d.]+)"
-            match = re.search(pattern, error_message)
+            limits = parse_bybit_price_limits(error_message)
 
-            if match:
-                minimum_price = match.group(1).rstrip(".")
-                maximum_price = match.group(2).rstrip(".")
+            if limits:
+                minimum_price, maximum_price = limits
                 req_val = float(requested_price)
 
                 payload = {
@@ -269,11 +297,20 @@ def ad_price_limit(data):
                     "requested_price": requested_price,
                     "price_exceeded": req_val > float(maximum_price),
                     "price_below_minimum": req_val < float(minimum_price),
+                    "error": error_message,
+                    "ret_msg": error_message,
                 }
                 _store_price_limit(ad_id, payload)
                 return jsonify(payload)
 
-            return jsonify({"status": False, "error": error_message}), 500
+            payload = {
+                "status": False,
+                "price_limit": False,
+                "error": error_message,
+                "ret_msg": error_message,
+                "requested_price": requested_price,
+            }
+            return jsonify(payload), 500
 
 
 # =========================
