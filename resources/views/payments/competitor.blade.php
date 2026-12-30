@@ -225,6 +225,7 @@
         let paused = false;
 
         let updatingAd = false;
+        let merchantPollRequest = null;
 
 
 
@@ -453,6 +454,15 @@
                     selectedCurrency = null;
                     document.getElementById('adId').value = '';
                     document.getElementById('adIdLabel').textContent = '---';
+                    updatingAd = false;
+                    targetAdPrice = null;
+                    if (merchantPollRequest) {
+                        merchantPollRequest.abort();
+                        merchantPollRequest = null;
+                    }
+                    document.getElementById('trackingStatus').innerHTML = 'Stopped';
+                    document.getElementById('trackingHeaderState').className = 'tracking-state';
+                    document.getElementById('trackingHeaderState').textContent = 'Stopped';
 
 
 
@@ -566,6 +576,12 @@
                 lastSuccessfulUpdateTime = Date.now();
 
                 plusFetching = false;
+                updatingAd = false;
+                targetAdPrice = null;
+                if (merchantPollRequest) {
+                    merchantPollRequest.abort();
+                    merchantPollRequest = null;
+                }
 
 
 
@@ -650,9 +666,7 @@
 
 
             try {
-
-
-
+                merchantPollRequest = new AbortController();
                 const res = await fetch(
 
                     `${API_URL}/analyze-market`,
@@ -682,8 +696,8 @@
                             side: '0',
 
                             marginPct: 4
-
-                        })
+                        }),
+                        signal: merchantPollRequest.signal
 
                     }
 

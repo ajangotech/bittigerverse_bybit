@@ -172,9 +172,6 @@ document.addEventListener('DOMContentLoaded', function () {
     let selectedMerchantName = null;
     let lastMerchantPrice = null;
     let lastSuccessfulUpdateTime = Date.now();
-    let plusCountdownRemainingMs = 0;
-    let plusCountdownLastTick = Date.now();
-    let previousPlusTimerMs = 180000;
     let tracking = false;
     let updatingAd = false;
     let targetAdPrice = null;
@@ -304,9 +301,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
             plusModeToggle.checked = Boolean(tracker.plus_mode);
             if (tracker.timer_ms) plusTimer.value = String(tracker.timer_ms);
-            previousPlusTimerMs = parseInt(plusTimer.value) || 180000;
-            plusCountdownRemainingMs = previousPlusTimerMs;
-            plusCountdownLastTick = Date.now();
             if (tracker.topper_interval_ms) {
                 topperIntervalSec = Math.max(.2, Math.min(10, Number(tracker.topper_interval_ms) / 1000));
                 topperIntervalSlider.value = String(topperIntervalSec);
@@ -440,8 +434,6 @@ document.addEventListener('DOMContentLoaded', function () {
                     document.getElementById('currentPrice').textContent = formatNumber(priceToUpdate);
                     lastMerchantPrice = priceToUpdate;
                     lastSuccessfulUpdateTime = Date.now();
-                    plusCountdownRemainingMs = parseInt(plusTimer.value) || 180000;
-                    plusCountdownLastTick = Date.now();
                     document.getElementById('trackingStatus').textContent = 'Synced';
                     document.getElementById('trackingStatus').className = 'tracking-state active';
                     document.getElementById('lastError').classList.add('d-none');
@@ -469,12 +461,14 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('merchantPrice').textContent = formatNumber(price);
         if (plusModeToggle.checked) {
             if (plusFetching) return;
+            const timerMs = parseInt(plusTimer.value) || 180000;
+            const elapsed = Date.now() - lastSuccessfulUpdateTime;
 
             if (price > lastMerchantPrice) {
                 setTrackingState(true, 'Syncing upwards');
                 lastMerchantPrice = price;
                 await updateAdPrice(price);
-            } else if (plusCountdownRemainingMs <= 0) {
+            } else if (elapsed >= timerMs) {
                 plusFetching = true;
                 setTrackingState(true, 'Re-syncing limit');
                 const freshPrice = await fetchTopperPrice();
@@ -516,8 +510,6 @@ document.addEventListener('DOMContentLoaded', function () {
         selectedMerchantName = 'TOPPER-BTC';
         merchantSelect.innerHTML = '<option value="TOPPER-BTC">⭐ TOPPER-BTC | Loading...</option>';
         lastSuccessfulUpdateTime = Date.now();
-        plusCountdownRemainingMs = parseInt(plusTimer.value) || 180000;
-        plusCountdownLastTick = Date.now();
         saveState();
         await fetchTopperPrice();
     });
@@ -545,8 +537,6 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             setTrackingState(true);
             lastSuccessfulUpdateTime = Date.now();
-            plusCountdownRemainingMs = parseInt(plusTimer.value) || 180000;
-            plusCountdownLastTick = Date.now();
             await competitorProRequest('/dashboard/competitorpro/toggle', currentStatePayload({tracking: true}));
             await updateAdPrice(topperPrice);
             toast('Competitor Pro tracking started.');
@@ -559,24 +549,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
     plusModeToggle.addEventListener('change', function () {
         lastSuccessfulUpdateTime = Date.now();
-        plusCountdownRemainingMs = parseInt(plusTimer.value) || 180000;
-        plusCountdownLastTick = Date.now();
         saveState();
         toast(this.checked ? 'Competitor Plus enabled.' : 'Competitor Plus disabled.');
     });
 
     plusTimer.addEventListener('change', function () {
-        const newTimerMs = parseInt(plusTimer.value) || 180000;
-
-        if (tracking && plusModeToggle.checked) {
-            plusCountdownRemainingMs += newTimerMs;
-        } else {
-            plusCountdownRemainingMs = newTimerMs;
-            plusCountdownLastTick = Date.now();
-        }
-
-        previousPlusTimerMs = newTimerMs;
-        lastSuccessfulUpdateTime = Date.now();
+        // activeTimerMs is read dynamically; do not reset lastSuccessfulUpdateTime.
         saveState();
     });
 
@@ -590,14 +568,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
     setInterval(() => {
         if (tracking && plusModeToggle.checked) {
-            const now = Date.now();
-            const tickElapsed = now - plusCountdownLastTick;
-            plusCountdownRemainingMs = Math.max(0, plusCountdownRemainingMs - tickElapsed);
-            plusCountdownLastTick = now;
+            const timerMs = parseInt(plusTimer.value) || 180000;
+            const remaining = Math.max(0, timerMs - (Date.now() - lastSuccessfulUpdateTime));
 
-            if (plusCountdownRemainingMs > 0) {
-                const mins = Math.floor(plusCountdownRemainingMs / 60000);
-                const secs = Math.floor((plusCountdownRemainingMs % 60000) / 1000);
+            if (remaining > 0) {
+                const mins = Math.floor(remaining / 60000);
+                const secs = Math.floor((remaining % 60000) / 1000);
                 countdownEl.textContent = `${mins}m ${secs}s`;
             } else {
                 countdownEl.textContent = 'Resyncing...';
