@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\AdsController;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\BybitController;
 use App\Http\Controllers\CompetitorController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DigitalOceanController;
@@ -10,7 +9,6 @@ use App\Http\Controllers\OrdersController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\MarkPaidController;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 

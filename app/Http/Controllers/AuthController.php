@@ -12,6 +12,10 @@ class AuthController extends Controller
 {
     public function viewLogin()
     {
+        if (Auth::check()) {
+            return redirect()->route('dashboard');
+        }
+
         return view('login');
     }
 
@@ -32,6 +36,10 @@ class AuthController extends Controller
 
     public function viewRegister()
     {
+        if (Auth::check()) {
+            return redirect()->route('dashboard');
+        }
+
         return view('register');
     }
 
