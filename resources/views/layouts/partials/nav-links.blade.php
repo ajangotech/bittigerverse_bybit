@@ -32,12 +32,7 @@
 
     <a class="nav-link {{ request()->is('/dashboard/toppercopier*') ? 'active' : '' }}"
         href="/dashboard/toppercopier">
-        <i class="bi bi-person-badge me-2"></i> Topper Copier 1
-    </a>
-
-    <a class="nav-link {{ request()->is('/dashboard/toppercopier2*') ? 'active' : '' }}"
-        href="/dashboard/toppercopier2">
-        <i class="bi bi-person-badge me-2"></i> Topper Copier 2
+        <i class="bi bi-person-badge me-2"></i> Topper Copier
     </a>
 
     @auth

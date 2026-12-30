@@ -1,119 +1,111 @@
 @extends('layouts.app')
 
 @section('content')
-
 <div id="toast" class="app-toast"></div>
 
+@push('styles')
 <style>
-    .app-toast {
-        position: fixed;
-        right: 30px;
-        bottom: 30px;
-        z-index: 9999;
-        padding: 15px 20px;
-        border-radius: 10px;
-        color: #fff;
-        opacity: 0;
-        transition: .3s;
-        background: #111;
+    .copier-hero {
+        min-height:132px; display:flex; align-items:center; justify-content:space-between; gap:20px;
+        padding:24px 28px; margin-bottom:24px; border-radius:18px; color:#fff;
+        background:linear-gradient(125deg,#202939 0%,#30394a 62%,#243e5a 100%);
     }
-
-    .app-toast.show {
-        opacity: 1;
-    }
-
-    .app-toast.success {
-        background: #E37216;
-    }
-
-    .app-toast.error {
-        background: #dc3545;
-    }
-
-    .ads-card {
-        border: none;
-        border-radius: 18px;
-        box-shadow: 0 5px 20px rgba(0, 0, 0, .08);
-    }
-
-    .price-box {
-        font-size: 30px;
-        font-weight: bold;
-        color: #E37216;
-    }
-
-    .badge-copying {
-        background-color: #198754;
-        color: white;
-        padding: 3px 8px;
-        border-radius: 6px;
-        font-size: 12px;
-    }
+    .copier-hero h2 { font-size:2rem; letter-spacing:-.04em; margin:0 0 6px; }
+    .copier-hero p { margin:0; color:#CDD3DD; }
+    .copier-badge { display:inline-flex; align-items:center; gap:7px; padding:7px 10px; border-radius:999px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.09); font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.08em; }
+    .copier-badge::before { content:''; width:7px; height:7px; border-radius:50%; background:#F7B17D; box-shadow:0 0 0 4px rgba(247,177,125,.12); }
+    .copier-card { height:100%; border-radius:16px; overflow:hidden; transition:.18s ease; }
+    .copier-card:hover { border-color:#DDE3EC; box-shadow:0 14px 34px rgba(38,48,65,.075) !important; transform:translateY(-1px); }
+    .copier-card .card-header { min-height:72px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 20px; background:linear-gradient(180deg,#fff,#FCFDFE); border-bottom:1px solid #EEF0F4; }
+    .copier-card .card-header h5 { margin:0; font-size:1rem; font-weight:800; }
+    .copier-pill { color:#3977C7; background:#EDF4FF; border:1px solid #CFE0FB; }
+    .copier-detail-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .copier-detail { min-height:68px; display:flex; flex-direction:column; justify-content:center; padding:12px 14px; border:1px solid #EEF0F4; border-radius:12px; background:#FAFBFC; }
+    .copier-detail small { color:#8A93A2; margin-bottom:4px; }
+    .copier-detail strong { color:#344054; }
+    .target-monitor { border:1px solid #DDE8F8; border-radius:14px; background:#F7FAFF; }
+    .target-price { display:block; margin-top:4px; font-size:1.7rem; line-height:1; letter-spacing:-.04em; color:#168A59; }
+    .copier-status { display:inline-flex; align-items:center; gap:7px; min-height:24px; padding:6px 9px; border-radius:999px; color:#667085; background:#F2F4F7; font-size:.72rem; font-weight:800; }
+    .copier-status::before { content:''; width:7px; height:7px; border-radius:50%; background:currentColor; }
+    .copier-status.active { color:#168A59; background:#ECFDF3; }
+    .badge-copying { display:inline-flex; align-items:center; background:#168A59; color:#fff; padding:6px 9px; border-radius:999px; font-size:.72rem; font-weight:800; }
+    .app-toast { position:fixed; right:24px; bottom:24px; z-index:1090; max-width:min(360px,calc(100vw - 48px)); padding:13px 16px; border-radius:12px; color:#fff; background:#344054; box-shadow:0 14px 34px rgba(27,39,58,.22); opacity:0; transform:translateY(16px); pointer-events:none; transition:.22s ease; }
+    .app-toast.show { opacity:1; transform:translateY(0); }
+    .app-toast.success { background:#168A59; }
+    .app-toast.error { background:#344054; border-left:4px solid #E37216; }
+    @media (max-width:767.98px) { .copier-hero { align-items:flex-start; flex-direction:column; } .copier-detail-grid { grid-template-columns:1fr; } }
 </style>
+@endpush
 
-<div class="container-fluid py-4">
+<div class="container-fluid px-0">
+    <div class="copier-hero">
+        <div>
+            <div class="copier-badge mb-3">Topper Copier</div>
+            <h2>Top Merchant Copier</h2>
+            <p>Automatically copy the leading market merchant price into your selected advertisement.</p>
+        </div>
+    </div>
+
     <div class="row g-4">
-        <!-- My Advertisement Section -->
-        <div class="col-md-6">
-            <div class="card ads-card">
+        <div class="col-xl-5">
+            <div class="card copier-card">
+                <div class="card-header">
+                    <h5>My Advertisement</h5>
+                    <span class="badge copier-pill">Selected ad</span>
+                </div>
                 <div class="card-body">
-
-                    <h5 class="fw-bold mb-4">
-                        <i class="bi bi-megaphone me-1"></i> My Advertisements
-                    </h5>
-
+                    <label class="form-label" for="adsSelect">Select advertisement</label>
                     <select class="form-select form-select-lg mb-4" id="adsSelect">
-                        <option value="">Loading Advertisements...</option>
+                        <option value="">Loading advertisements...</option>
                     </select>
-
                     <input type="hidden" id="adId">
-
-                    <div class="border rounded p-3 bg-light mb-3">
-                        <p class="mb-2"><b>Pair:</b> <span id="pairText">---</span></p>
-                        <p class="mb-2"><b>My Current Price:</b> <span id="currentPrice" class="fw-bold text-primary">---</span></p>
-                        <p class="mb-2"><b>Min Limit:</b> <span id="minText">---</span></p>
-                        <p class="mb-2"><b>Max Limit:</b> <span id="maxText">---</span></p>
-                        <p class="mb-0"><b>Status:</b> <span id="statusText">---</span></p>
+                    <div class="copier-detail-grid mb-3">
+                        <div class="copier-detail"><small>Pair</small><strong id="pairText">---</strong></div>
+                        <div class="copier-detail"><small>Status</small><strong id="statusText">---</strong></div>
+                        <div class="copier-detail"><small>Current Price</small><strong id="currentPrice" class="text-primary">---</strong></div>
+                        <div class="copier-detail"><small>Minimum</small><strong id="minText">---</strong></div>
+                        <div class="copier-detail"><small>Maximum</small><strong id="maxText">---</strong></div>
+                        <div class="copier-detail"><small>Selected Ad</small><strong id="adIdLabel">---</strong></div>
                     </div>
-
-                    <!-- Skip Amount Input Field -->
                     <div class="mb-3">
                         <label for="skipAmount" class="form-label fw-bold text-muted small">Skip Price Threshold (Optional)</label>
                         <input type="number" step="any" class="form-control" id="skipAmount" placeholder="e.g. 1500 (Skip if topper matches)">
                     </div>
-
-                    <!-- Pause / Resume Button -->
                     <div class="d-grid">
                         <button id="pauseBtn" class="btn btn-warning fw-bold d-none" type="button">
                             <i class="bi bi-pause-fill me-1"></i> Pause Copier
                         </button>
                     </div>
-
                 </div>
             </div>
         </div>
-
-        <!-- Topper Copier Section -->
-        <div class="col-md-6">
-            <div class="card ads-card">
+        <div class="col-xl-7">
+            <div class="card copier-card">
+                <div class="card-header">
+                    <h5>Top Merchant Target</h5>
+                    <span id="copierBadge" class="badge-copying d-none">Auto-Copier Active</span>
+                </div>
                 <div class="card-body">
-
-                    <h5 class="fw-bold mb-4 d-flex align-items-center justify-content-between">
-                        <span><i class="bi bi-robot me-1"></i> Top Merchant (Copier Target)</span>
-                        <span id="copierBadge" class="badge-copying d-none">Auto-Copier Active</span>
-                    </h5>
-
-                    <div class="form-control form-control-lg mb-4 bg-light d-flex align-items-center justify-content-between">
-                        <span class="text-muted">Target Merchant:</span>
-                        <strong id="topMerchantLabel" class="text-dark">Auto-Detecting #1 Merchant...</strong>
+                    <div class="target-monitor p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-start gap-3">
+                            <div>
+                                <small class="text-muted d-block">Target Merchant</small>
+                                <strong id="topMerchantLabel" class="d-block mt-1">Auto-Detecting #1 Merchant...</strong>
+                            </div>
+                            <div class="text-end">
+                                <small class="text-muted d-block">Top Price</small>
+                                <strong id="merchantPrice" class="target-price">---</strong>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+                            <small class="text-muted">Merchant Name</small>
+                            <strong id="merchantName">---</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <small class="text-muted">Copier Engine</small>
+                            <span id="trackingStatus" class="copier-status">Idle (Select Ad)</span>
+                        </div>
                     </div>
-
-                    <div class="border rounded p-3 bg-light">
-                        <p class="mb-2"><b>Top Merchant Name:</b> <span id="merchantName">---</span></p>
-                        <p class="mb-2"><b>Top Merchant Price:</b> <span id="merchantPrice" class="fw-bold text-success">---</span></p>
-                        <p class="mb-0"><b>Copier Engine Status:</b> <span id="trackingStatus" class="fw-bold text-secondary">Idle (Select Ad)</span></p>
-                    </div>
-
                 </div>
             </div>
         </div>
@@ -207,6 +199,7 @@
                 isPaused = false;
 
                 document.getElementById('adId').value = '';
+                if (document.getElementById('adIdLabel')) document.getElementById('adIdLabel').innerHTML = '---';
                 document.getElementById('pairText').innerHTML = '---';
                 document.getElementById('currentPrice').innerHTML = '---';
                 document.getElementById('minText').innerHTML = '---';
@@ -232,6 +225,7 @@
             pauseBtn.innerHTML = '<i class="bi bi-pause-fill me-1"></i> Pause Copier';
 
             document.getElementById('adId').value = ad.id;
+            if (document.getElementById('adIdLabel')) document.getElementById('adIdLabel').innerHTML = `#${ad.id}`;
             document.getElementById('pairText').innerHTML = `${ad.tokenId}/${ad.currencyId}`;
             document.getElementById('currentPrice').innerHTML = ad.price;
             document.getElementById('minText').innerHTML = ad.minAmount;

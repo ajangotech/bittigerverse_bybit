@@ -51,11 +51,6 @@ class CompetitorController extends Controller
         return view('payments.toppercopier', compact('users'));
     }
 
-    public function toppercopier2()
-    {
-        $users = User::get();
-        return view('payments.toppercopier2', compact('users'));
-    }
 
     public function competitorProStatus(Request $request)
     {
