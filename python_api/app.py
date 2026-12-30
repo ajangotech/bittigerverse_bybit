@@ -137,10 +137,12 @@ def parse_bybit_price_limits(error_message):
 
     text = str(error_message)
     patterns = (
-        r"lower than\s+([\d,.]+)\s+or higher than\s+([\d,.]+)",
-        r"not less than\s+([\d,.]+)\s+and not greater than\s+([\d,.]+)",
-        r"fixed price must be between\s+([\d,.]+)\s+and\s+([\d,.]+)",
-        r"(?:minimum|min)[\s:=]+([\d,.]+).*?(?:maximum|max)[\s:=]+([\d,.]+)",
+        r"lower than\s+([0-9]+(?:\.[0-9]+)?)\s+or higher than\s+([0-9]+(?:\.[0-9]+)?)",
+        r"not less than\s+([0-9]+(?:\.[0-9]+)?)\s+and not greater than\s+([0-9]+(?:\.[0-9]+)?)",
+        r"fixed price must be between\s+([0-9]+(?:\.[0-9]+)?)\s+and\s+([0-9]+(?:\.[0-9]+)?)",
+        r"price must be between\s+([0-9]+(?:\.[0-9]+)?)\s+and\s+([0-9]+(?:\.[0-9]+)?)",
+        r"\bbetween\s+([0-9]+(?:\.[0-9]+)?)\s+and\s+([0-9]+(?:\.[0-9]+)?)",
+        r"(?:minimum|min)[\s:=]+([0-9]+(?:\.[0-9]+)?).*?(?:maximum|max)[\s:=]+([0-9]+(?:\.[0-9]+)?)",
     )
 
     for pattern in patterns:
@@ -148,8 +150,8 @@ def parse_bybit_price_limits(error_message):
         if not match:
             continue
 
-        minimum_price = match.group(1).replace(",", "").rstrip("0").rstrip(".")
-        maximum_price = match.group(2).replace(",", "").rstrip("0").rstrip(".")
+        minimum_price = match.group(1).replace(",", "").strip()
+        maximum_price = match.group(2).replace(",", "").strip()
 
         if not minimum_price:
             minimum_price = "0"
