@@ -130,6 +130,20 @@ def _store_price_limit(ad_id, payload):
     _price_limit_cache[ad_id] = {"ts": time.time(), "payload": payload}
 
 
+def _parse_price_bounds(error_message):
+    patterns = (
+        r"must be between\s+([\d.]+)\s+and\s+([\d.]+)",
+        r"lower than\s+([\d.]+)\s+or higher than\s+([\d.]+)",
+    )
+    for pattern in patterns:
+        match = re.search(pattern, error_message, re.IGNORECASE)
+        if match:
+            minimum_price = match.group(1).rstrip(".")
+            maximum_price = match.group(2).rstrip(".")
+            return minimum_price, maximum_price
+    return None, None
+
+
 @app.route("/", methods=["GET"])
 def home():
     return jsonify(
@@ -221,7 +235,6 @@ def ad_price_limit(data):
             f"[ad-price-limit] BYBIT CALL #{_price_limit_stats['bybit_calls']} "
             f"for ad {ad_id}"
         )
-
         api = get_api(data)
         payment_ids = extract_payment_ids(data)
         trading_pref = build_trading_pref(data.get("tradingPreferenceSet"))
@@ -252,13 +265,19 @@ def ad_price_limit(data):
 
         except Exception as e:
             error_message = str(e)
-            pattern = r"lower than\s+([\d.]+)\s+or higher than\s+([\d.]+)"
-            match = re.search(pattern, error_message)
+            minimum_price, maximum_price = _parse_price_bounds(error_message)
 
-            if match:
-                minimum_price = match.group(1).rstrip(".")
-                maximum_price = match.group(2).rstrip(".")
-                req_val = float(requested_price)
+            if minimum_price is not None and maximum_price is not None:
+                min_val = float(minimum_price)
+                max_val = float(maximum_price)
+
+                try:
+                    req_val = float(requested_price)
+                    price_exceeded = req_val > max_val
+                    price_below_minimum = req_val < min_val
+                except (ValueError, TypeError):
+                    price_exceeded = None
+                    price_below_minimum = None
 
                 payload = {
                     "status": True,
@@ -267,8 +286,8 @@ def ad_price_limit(data):
                     "minimum_price": minimum_price,
                     "maximum_price": maximum_price,
                     "requested_price": requested_price,
-                    "price_exceeded": req_val > float(maximum_price),
-                    "price_below_minimum": req_val < float(minimum_price),
+                    "price_exceeded": price_exceeded,
+                    "price_below_minimum": price_below_minimum,
                 }
                 _store_price_limit(ad_id, payload)
                 return jsonify(payload)
