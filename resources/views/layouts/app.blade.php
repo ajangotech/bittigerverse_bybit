@@ -22,24 +22,29 @@
     <link rel="shortcut icon" href="/logo.png" type="image/x-icon">
 
     <style>
-        :root { --brand-primary: #E37216; --bg-color: #F5F7FA; --sidebar-width: 250px; }
-        body { background-color: var(--bg-color); font-family: 'Inter', sans-serif; }
-        
-        /* Layout Structure */
-        .wrapper { display: flex; min-height: 100vh; }
-        .sidebar { width: var(--sidebar-width); background: #ffffff; border-right: 1px solid #e0e0e0; padding: 1.5rem; flex-shrink: 0; }
-        .content { flex-grow: 1; padding: 2rem; width: 100%; }
-        
-        /* Brand/Logo Styling */
-        .brand-logo { color: #111827; font-weight: 700; font-size: 1.4rem; display: flex; align-items: center; gap: 10px; margin-bottom: 2rem; }
-        .brand-logo img { width: 32px; height: auto; object-fit: contain; }
-        
-        /* Navigation */
-        .nav-link { color: #667085; font-weight: 500; padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 0.5rem; transition: 0.2s; }
-        .nav-link:hover, .nav-link.active { background: #fff5eb; color: var(--brand-primary); }
-        
-        /* Mobile Header */
-        .mobile-header { background: #fff; padding: 1rem; border-bottom: 1px solid #e0e0e0; display: flex; align-items: center; justify-content: space-between; }
+        :root { --brand-primary:#E37216; --brand-soft:#FFF4E8; --bg-color:#F3F5F9; --sidebar-width:264px; --ink:#172033; }
+        body { background:linear-gradient(180deg,#F7F8FB 0%,#F1F3F7 100%); font-family:'Inter',sans-serif; color:var(--ink); }
+        .wrapper { display:flex; min-height:100vh; }
+        .sidebar { width:var(--sidebar-width); background:rgba(255,255,255,.96); border-right:1px solid #E7EAF0; padding:1.35rem 1rem; flex-shrink:0; box-shadow:6px 0 24px rgba(27,39,58,.025); }
+        .brand-logo { color:#111827; font-weight:800; font-size:1.25rem; display:flex; align-items:center; gap:10px; margin:0 .45rem 1.5rem; letter-spacing:-.03em; }
+        .brand-logo img { width:36px; height:36px; object-fit:contain; }
+        .content { flex-grow:1; padding:1.75rem; width:100%; min-width:0; }
+        .nav-link { color:#667085; font-weight:600; padding:.72rem .82rem; border-radius:10px; margin-bottom:.25rem; transition:.16s ease; display:flex; align-items:center; }
+        .nav-link i { width:21px; font-size:1.05rem; }
+        .nav-link:hover { background:#F7F8FA; color:#344054; transform:translateX(2px); }
+        .nav-link.active { background:var(--brand-soft); color:#C95D10; box-shadow:inset 3px 0 0 var(--brand-primary); }
+        .navbar { border:1px solid #ECEFF3; }
+        .card { border:1px solid rgba(220,224,231,.72) !important; box-shadow:0 8px 28px rgba(38,48,65,.055) !important; }
+        .rounded-4 { border-radius:16px !important; }
+        .btn { border-radius:10px; font-weight:600; transition:.16s ease; }
+        .btn:hover { transform:translateY(-1px); }
+        .btn-primary, .btn-warning { background:var(--brand-primary); border-color:var(--brand-primary); color:#fff; }
+        .form-control, .form-select { border-radius:10px; border-color:#D8DEE8; min-height:42px; }
+        .form-control:focus, .form-select:focus { border-color:var(--brand-primary); box-shadow:0 0 0 4px rgba(227,114,22,.10); }
+        .modal-content { border-radius:18px; }
+        .mobile-header { background:rgba(255,255,255,.96); padding:.9rem 1rem; border-bottom:1px solid #e0e0e0; display:flex; align-items:center; justify-content:space-between; }
+        .mobile-header .brand-logo { margin:0; }
+        @media (max-width:767.98px) { .content { padding:1rem; } }
     </style>
 </head>
 <body>
@@ -134,17 +139,26 @@
 
                                                 <div class="mb-3">
                                                     <label class="form-label">Current Password</label>
-                                                    <input type="password" id="current_password" class="form-control" required>
+                                                    <div class="position-relative">
+                                                        <input type="password" id="current_password" class="form-control pe-5" required>
+                                                        <button type="button" class="btn btn-sm position-absolute top-50 end-0 translate-middle-y me-1 border-0 password-toggle-layout" data-layout-password="current_password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+                                                    </div>
                                                 </div>
 
                                                 <div class="mb-3">
                                                     <label class="form-label">New Password</label>
-                                                    <input type="password" id="new_password" class="form-control" required>
+                                                    <div class="position-relative">
+                                                        <input type="password" id="new_password" class="form-control pe-5" minlength="6" required>
+                                                        <button type="button" class="btn btn-sm position-absolute top-50 end-0 translate-middle-y me-1 border-0 password-toggle-layout" data-layout-password="new_password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+                                                    </div>
                                                 </div>
 
                                                 <div class="mb-3">
                                                     <label class="form-label">Confirm Password</label>
-                                                    <input type="password" id="confirm_password" class="form-control" required>
+                                                    <div class="position-relative">
+                                                        <input type="password" id="confirm_password" class="form-control pe-5" minlength="6" required>
+                                                        <button type="button" class="btn btn-sm position-absolute top-50 end-0 translate-middle-y me-1 border-0 password-toggle-layout" data-layout-password="confirm_password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+                                                    </div>
                                                 </div>
 
                                             </div>
@@ -184,6 +198,17 @@
     </div>
 
     <script>
+        document.querySelectorAll('.password-toggle-layout').forEach(button => {
+            button.addEventListener('click', function () {
+                const input = document.getElementById(this.dataset.layoutPassword);
+                const icon = this.querySelector('i');
+                const show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+                this.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            });
+        });
+
         document.getElementById('changePasswordForm').addEventListener('submit', async function(e) {
             e.preventDefault();
 
