@@ -3,7 +3,6 @@
 @section('content')
 <div id="toast" class="app-toast"></div>
 
-@push('styles')
 <style>
     .competitor-hero {
         min-height:132px; display:flex; align-items:center; justify-content:space-between; gap:20px;
@@ -34,7 +33,6 @@
     .app-toast.error { background:#344054; border-left:4px solid #E37216; }
     @media (max-width:767.98px) { .competitor-hero { align-items:flex-start; flex-direction:column; } .ad-detail-grid { grid-template-columns:1fr; } }
 </style>
-@endpush
 
 <div class="container-fluid px-0">
     <div class="competitor-hero">
@@ -1848,4 +1846,3 @@
 
 </script>
 @endsection
-
