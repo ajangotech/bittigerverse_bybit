@@ -48,6 +48,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard/payments', [PaymentController::class, 'index'])->name('dashboard.payments');
 
     Route::get('/dashboard/orders', [OrdersController::class, 'orders'])->name('dashboard.orders');
+    Route::post('/dashboard/orders/{orderId}/mark-paid', [OrdersController::class, 'markPaid'])->name('dashboard.orders.mark-paid');
 
     Route::get('/dashboard/mark-paid', [MarkPaidController::class, 'page'])->name('dashboard.mark-paid');
     Route::get('/dashboard/mark-paid/status', [MarkPaidController::class, 'status'])->name('dashboard.mark-paid.status');

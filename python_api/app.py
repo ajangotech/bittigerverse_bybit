@@ -614,9 +614,9 @@ def online_ads(data):
 @require_api_keys
 def mark_as_paid(data):
     try:
-        order_id = data.get("orderId")
-        payment_type = data.get("paymentType")
-        payment_id = data.get("paymentId")
+        order_id = data.get("orderId") or data.get("order_id")
+        payment_type = data.get("paymentType") or data.get("payment_type")
+        payment_id = data.get("paymentId") or data.get("payment_id")
 
         if not order_id or payment_type in (None, "") or payment_id in (None, ""):
             return jsonify({

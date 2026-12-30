@@ -145,20 +145,31 @@ class RunMarkPaidAutomation extends Command
                                 ?? [];
 
                             foreach ($paymentTypes as $paymentTypeOption) {
+                                $paymentIdOption = (string) ($paymentTypeOption['id'] ?? '');
+                                $paymentNameOption = (string) (
+                                    $paymentTypeOption['paymentConfigVo']['paymentName']
+                                    ?? $paymentTypeOption['paymentType']
+                                    ?? $paymentTypeOption['paymentMethod']
+                                    ?? ''
+                                );
+
                                 if (isset($paymentTypeOption['online']) && (int) $paymentTypeOption['online'] !== 1) {
+                                    continue;
+                                }
+                                if ($paymentIdOption === '' || $paymentIdOption === '-1') {
+                                    continue;
+                                }
+                                if (strcasecmp($paymentNameOption, 'Balance') === 0) {
                                     continue;
                                 }
 
                                 $defaultPayment = [
-                                    'paymentType' => $paymentTypeOption['paymentConfigVo']['paymentName']
-                                        ?? $paymentTypeOption['paymentType']
-                                        ?? $paymentTypeOption['paymentMethod']
-                                        ?? '',
-                                    'paymentId' => $paymentTypeOption['id']
-                                        ?? $paymentTypeOption['paymentId']
-                                        ?? '',
+                                    'paymentType' => $paymentNameOption,
+                                    'paymentId' => $paymentIdOption,
                                 ];
-                                break;
+                                if ($defaultPayment['paymentType'] !== '') {
+                                    break;
+                                }
                             }
                         }
                     }

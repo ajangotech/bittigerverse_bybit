@@ -226,55 +226,17 @@ function getActionButtons(order) {
         return '-';
     }
 
-    /*
-    Payment Information
-    */
-    let paymentType = '';
-    let paymentId = '';
-
-    if (
-        order.paymentInfo &&
-        order.paymentInfo.length
-    ) {
-        paymentType =
-            order.paymentInfo[0].paymentType;
-
-        paymentId =
-            order.paymentInfo[0].paymentId;
-    }
-
-    /*
-    Fallback
-    */
-    paymentType =
-        paymentType ||
-        order.paymentType ||
-        '';
-
-    paymentId =
-        paymentId ||
-        order.paymentId ||
-        '';
-
     return `
         <button
             class="btn mark-paid-btn btn-sm"
-            onclick='markAsPaid(
-                    ${JSON.stringify(String(order.id || ''))},
-                    ${JSON.stringify(String(paymentType))},
-                    ${JSON.stringify(String(paymentId))}
-                )'>
+            onclick='markAsPaid(${JSON.stringify(String(order.id || ''))})'>
             <i class="bi bi-credit-card me-1"></i>
             Mark Paid
         </button>
     `;
 }
 
-async function markAsPaid(
-    orderId,
-    paymentType,
-    paymentId
-) {
+async function markAsPaid(orderId) {
 
     const result =
         await Swal.fire({
@@ -305,24 +267,16 @@ async function markAsPaid(
 
         const res =
             await fetch(
-                `${API_URL}/mark-as-paid`,
+                `/dashboard/orders/${encodeURIComponent(orderId)}/mark-paid`,
                 {
                     method: 'POST',
                     headers: {
-                        'Content-Type':
-                            'application/json'
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
                     },
                     body: JSON.stringify({
-                        api_key:
-                            API_KEY,
-                        api_secret:
-                            API_SECRET,
-                        orderId:
-                            orderId,
-                        paymentType:
-                            paymentType,
-                        paymentId:
-                            paymentId
+                        orderId: orderId
                     })
                 }
             );
