@@ -215,6 +215,13 @@ document.addEventListener('DOMContentLoaded', function () {
         trackingToggleBtn.innerHTML = active
             ? '<i class="bi bi-stop-fill me-1"></i> Stop Tracking'
             : '<i class="bi bi-play-fill me-1"></i> Start Tracking';
+
+        if (active) {
+            startTopperPolling();
+        } else {
+            stopTopperPolling();
+            abortTopperRequest();
+        }
     }
 
     function renderAd(ad) {
@@ -333,8 +340,22 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    function startTopperPolling() {
+        if (topperIntervalId) clearInterval(topperIntervalId);
+        topperIntervalId = setInterval(() => {
+            if (tracking) fetchTopperPrice();
+        }, topperIntervalSec * 1000);
+    }
+
+    function stopTopperPolling() {
+        if (topperIntervalId) {
+            clearInterval(topperIntervalId);
+            topperIntervalId = null;
+        }
+    }
+
     async function fetchTopperPrice() {
-        if (!activeAd || updatingAd) return null;
+        if (!tracking || !activeAd || updatingAd) return null;
 
         abortTopperRequest();
         topperAbortController = new AbortController();
@@ -561,8 +582,7 @@ document.addEventListener('DOMContentLoaded', function () {
     topperIntervalSlider.addEventListener('input', function () {
         topperIntervalSec = parseFloat(this.value) || 1;
         topperIntervalLabel.textContent = `${topperIntervalSec.toFixed(1)} sec`;
-        if (topperIntervalId) clearInterval(topperIntervalId);
-        topperIntervalId = setInterval(fetchTopperPrice, topperIntervalSec * 1000);
+        if (tracking) startTopperPolling();
         saveState();
     });
 
@@ -583,7 +603,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }, 1000);
 
-    topperIntervalId = setInterval(fetchTopperPrice, topperIntervalSec * 1000);
+    stopTopperPolling();
 
     loadAds().finally(loadState);
 });
