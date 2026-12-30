@@ -216,42 +216,12 @@ def update_ad(data):
 @app.route("/api/ad-price-limit", methods=["POST"])
 @require_api_keys
 def ad_price_limit(data):
-    ad_id = data.get("id")
-    if not ad_id:
-        return jsonify({"status": False, "error": "Ad id is required"}), 400
+    try:
+        ad_id = data.get("id")
+        if not ad_id:
+            return jsonify({"status": False, "error": "Ad id is required"}), 400
 
-    requested_price = str(data.get("price", "0"))
-
-    # Fast path: fresh cache, no Bybit call at all
-    cached = _cached_price_limit(ad_id)
-    if cached is not None:
-        _price_limit_stats["cache_hits"] += 1
-        app.logger.info(
-            f"[ad-price-limit] CACHE HIT for ad {ad_id} "
-            f"(bybit_calls={_price_limit_stats['bybit_calls']}, "
-            f"cache_hits={_price_limit_stats['cache_hits']})"
-        )
-        return jsonify(cached)
-
-    # Slow path: one caller probes, the rest wait for the cache
-    with _price_limit_lock:
-        # Re-check inside the lock (another request may have just filled it)
-        cached = _cached_price_limit(ad_id)
-        if cached is not None:
-            _price_limit_stats["cache_hits"] += 1
-            app.logger.info(
-                f"[ad-price-limit] CACHE HIT (post-lock) for ad {ad_id} "
-                f"(bybit_calls={_price_limit_stats['bybit_calls']}, "
-                f"cache_hits={_price_limit_stats['cache_hits']})"
-            )
-            return jsonify(cached)
-
-        _price_limit_stats["bybit_calls"] += 1
-        app.logger.info(
-            f"[ad-price-limit] BYBIT CALL #{_price_limit_stats['bybit_calls']} "
-            f"for ad {ad_id}"
-        )
-
+        requested_price = str(data.get("price", "0"))
         api = get_api(data)
         payment_ids = extract_payment_ids(data)
         trading_pref = build_trading_pref(data.get("tradingPreferenceSet"))
@@ -277,7 +247,6 @@ def ad_price_limit(data):
                 "price_limit": False,
                 "price": requested_price,
             }
-            _store_price_limit(ad_id, payload)
             return jsonify(payload)
 
         except Exception as e:
@@ -286,7 +255,14 @@ def ad_price_limit(data):
 
             if limits:
                 minimum_price, maximum_price = limits
-                req_val = float(requested_price)
+                try:
+                    req_val = float(requested_price)
+                    price_exceeded = req_val > float(maximum_price)
+                    price_below_minimum = req_val < float(minimum_price)
+                except (TypeError, ValueError):
+                    req_val = None
+                    price_exceeded = None
+                    price_below_minimum = None
 
                 payload = {
                     "status": True,
@@ -295,12 +271,11 @@ def ad_price_limit(data):
                     "minimum_price": minimum_price,
                     "maximum_price": maximum_price,
                     "requested_price": requested_price,
-                    "price_exceeded": req_val > float(maximum_price),
-                    "price_below_minimum": req_val < float(minimum_price),
+                    "price_exceeded": price_exceeded,
+                    "price_below_minimum": price_below_minimum,
                     "error": error_message,
                     "ret_msg": error_message,
                 }
-                _store_price_limit(ad_id, payload)
                 return jsonify(payload)
 
             payload = {
@@ -312,6 +287,13 @@ def ad_price_limit(data):
             }
             return jsonify(payload), 500
 
+    except Exception as e:
+        return jsonify({
+            "status": False,
+            "price_limit": False,
+            "error": str(e),
+            "ret_msg": str(e),
+        }), 500
 
 # =========================
 # 💳 PAYMENT TYPES
