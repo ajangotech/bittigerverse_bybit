@@ -45,6 +45,7 @@
                             <th>Order ID</th>
                             <th>Market</th>
                             <th>Qty</th>
+                            <th>Fiat Amount</th>
                             <th>Price</th>
                             <th>Status</th>
                             <th>Created</th>
@@ -90,6 +91,15 @@
     .order-default { color:#667085; background:#F2F4F7; }
     .mark-paid-btn { white-space:nowrap; border:1px solid #F9C68F; color:#C95D10; background:#FFF7EF; }
     .mark-paid-btn:hover { color:#fff; background:#E37216; border-color:#E37216; }
+    .order-details-grid {
+        display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px;
+    }
+    .order-details-grid div {
+        min-height:68px; display:flex; flex-direction:column; justify-content:center;
+        padding:12px 14px; border:1px solid #EEF0F4; border-radius:12px; background:#FAFBFC;
+    }
+    .order-details-grid small { color:#8A93A2; margin-bottom:5px; }
+    .order-details-grid strong { color:#344054; overflow-wrap:anywhere; }
     .dataTables_wrapper .dataTables_info { padding:12px 20px; color:#667085; }
     .dataTables_wrapper .dataTables_paginate { padding:10px 16px; }
     @media (max-width:767.98px) {
@@ -98,6 +108,7 @@
         .orders-card-header { align-items:flex-start; flex-direction:column; }
         .orders-card-header > div:last-child { width:100%; }
         .order-filter { flex:1; }
+        .order-details-grid { grid-template-columns:1fr; }
     }
 </style>
 @endpush
@@ -110,6 +121,7 @@
     const API_SECRET = "{{ auth()->user()->bybit_api_secret }}";
 
 let table;
+const ordersMap = new Map();
 
 // ==========================
 // INIT
@@ -182,8 +194,10 @@ async function loadOrders(type = "pending") {
         const items = data?.result?.items || [];
 
         table.clear();
+        ordersMap.clear();
 
         items.forEach(order => {
+            ordersMap.set(String(order.id), order);
             const statusBadge = getStatusBadge(order.status);
             const market = `${escapeHtml(order.tokenId || '—')}/${escapeHtml(order.currencyId || '—')}`;
             const token = escapeHtml((order.tokenId || '—').slice(0, 2));
@@ -191,7 +205,8 @@ async function loadOrders(type = "pending") {
             table.row.add([
                 `<span class="fw-bold">${escapeHtml(order.id || '---')}</span>`,
                 `<div class="order-market"><span class="order-token">${token}</span><div><span class="fw-bold">${market}</span></div></div>`,
-                formatNumber(order.amount),
+                `<div><span class="fw-bold">${formatNumber(order.notifyTokenQuantity)}</span><small class="d-block text-muted">${escapeHtml(order.notifyTokenId || order.tokenId || '—')}</small></div>`,
+                formatCurrency(order.amount),
                 formatCurrency(order.price),
                 statusBadge,
                 formatDate(order.createDate),
@@ -218,22 +233,65 @@ async function loadOrders(type = "pending") {
 
 
 function getActionButtons(order) {
+    const detailsButton = `
+        <button class="btn btn-light btn-sm me-1"
+            onclick='showOrderDetails(${JSON.stringify(String(order.id || ''))})'>
+            <i class="bi bi-eye"></i>
+            <span class="d-none d-xl-inline ms-1">Details</span>
+        </button>
+    `;
 
-    /*
-    Pending Order
-    */
-    if (order.status != 10) {
-        return '-';
+    if (Number(order.status) !== 10) {
+        return detailsButton;
     }
 
     return `
-        <button
-            class="btn mark-paid-btn btn-sm"
+        ${detailsButton}
+        <button class="btn mark-paid-btn btn-sm"
             onclick='markAsPaid(${JSON.stringify(String(order.id || ''))})'>
-            <i class="bi bi-credit-card me-1"></i>
-            Mark Paid
+            <i class="bi bi-credit-card"></i>
+            <span class="d-none d-xl-inline ms-1">Mark Paid</span>
         </button>
     `;
+}
+
+function showOrderDetails(orderId) {
+    const order = ordersMap.get(String(orderId));
+    if (!order) return;
+    const side = Number(order.side) === 0 ? 'Buy' : 'Sell';
+    const remaining = Number(order.transferLastSeconds || 0);
+    const remainingText = remaining > 0
+        ? `${Math.floor(remaining / 60)}m ${remaining % 60}s`
+        : 'No active timer';
+
+    Swal.fire({
+        title: 'Order Details',
+        width: 720,
+        confirmButtonColor: '#E37216',
+        html: `
+            <div class="order-details-grid text-start">
+                <div><small>Order ID</small><strong>${escapeHtml(order.id || '—')}</strong></div>
+                <div><small>Market</small><strong>${escapeHtml(order.tokenId || '—')}/${escapeHtml(order.currencyId || '—')}</strong></div>
+                <div><small>Qty</small><strong>${formatNumber(order.notifyTokenQuantity)} ${escapeHtml(order.notifyTokenId || order.tokenId || '')}</strong></div>
+                <div><small>Fiat Amount</small><strong>${formatCurrency(order.amount)}</strong></div>
+                <div><small>Price</small><strong>${formatCurrency(order.price)}</strong></div>
+                <div><small>Side</small><strong>${side}</strong></div>
+                <div><small>Status</small><strong>${getStatusText(order.status)}</strong></div>
+                <div><small>Fee</small><strong>${formatNumber(order.fee)}</strong></div>
+                <div><small>Buyer</small><strong>${escapeHtml(order.buyerRealName || '—')}</strong></div>
+                <div><small>Seller</small><strong>${escapeHtml(order.sellerRealName || '—')}</strong></div>
+                <div><small>Counterparty</small><strong>${escapeHtml(order.targetNickName || '—')}</strong></div>
+                <div><small>Time Remaining</small><strong>${remainingText}</strong></div>
+                <div><small>Created</small><strong>${formatDate(order.createDate)}</strong></div>
+                <div><small>Unread Messages</small><strong>${escapeHtml(order.unreadMsgCount ?? 0)}</strong></div>
+            </div>
+        `
+    });
+}
+
+function getStatusText(status) {
+    const map = { 10: 'Pending', 20: 'Completed', 30: 'Cancelled' };
+    return map[String(status)] || String(status ?? 'Unknown');
 }
 
 async function markAsPaid(orderId) {
@@ -292,6 +350,7 @@ async function markAsPaid(orderId) {
         Success Response
         */
         if (
+            data.status === true ||
             data.result ||
             data.ret_code === 0 ||
             data.retCode === 0
