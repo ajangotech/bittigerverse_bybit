@@ -10,7 +10,7 @@ class MarkPaidController extends Controller
 {
     public function page()
     {
-        return view('orders.mark-paid');
+        return redirect()->route('dashboard.orders');
     }
 
     public function status(Request $request): JsonResponse

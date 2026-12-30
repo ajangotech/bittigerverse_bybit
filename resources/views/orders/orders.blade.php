@@ -14,6 +14,57 @@
         </div>
     </div>
 
+    <div class="card automation-card mb-4">
+        <div class="card-header automation-card-header">
+            <div>
+                <h5 class="mb-1">Mark as Paid Automation</h5>
+                <p class="text-muted mb-0 small">Automatically checks pending orders every 30 seconds</p>
+            </div>
+            <button id="toggleAutomation" type="button" class="btn automation-toggle btn-success px-4">
+                <span class="spinner-border spinner-border-sm d-none me-2" role="status"></span>
+                <span id="toggleText">Loading...</span>
+            </button>
+        </div>
+        <div class="card-body">
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="automation-stat">
+                        <small>Automation</small>
+                        <strong id="stateBadge" class="text-secondary">Loading</strong>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="automation-stat">
+                        <small>Last Checked</small>
+                        <strong id="lastChecked">Never</strong>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="automation-stat">
+                        <small>Orders Checked</small>
+                        <strong id="checkedCount">0</strong>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="automation-stat">
+                        <small>Marked Paid</small>
+                        <strong id="markedCount" class="text-success">0</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="automation-status">
+                <div>
+                    <small class="text-muted d-block mb-1">Latest Status</small>
+                    <strong id="latestStatus">Waiting for status...</strong>
+                    <div id="latestError" class="small text-danger d-none mt-1"></div>
+                </div>
+                <button id="runNow" type="button" class="btn btn-light">
+                    <i class="bi bi-arrow-repeat me-1"></i> Run Now
+                </button>
+            </div>
+        </div>
+    </div>
+
     <div class="card orders-card">
         <div class="card-header orders-card-header">
             <div>
@@ -76,6 +127,14 @@
     .orders-card-header { min-height:76px; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 20px; border-bottom:1px solid #EEF0F4; }
     .orders-card-header h5 { font-size:1rem; font-weight:800; }
     .order-filter { width:150px; }
+    .automation-card { overflow:hidden; border-radius:16px; }
+    .automation-card-header { min-height:76px; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 20px; border-bottom:1px solid #EEF0F4; }
+    .automation-card-header h5 { font-size:1rem; font-weight:800; }
+    .automation-toggle { min-width:122px; }
+    .automation-stat { min-height:82px; display:flex; flex-direction:column; justify-content:center; padding:14px 16px; border:1px solid #EEF0F4; border-radius:12px; background:#FAFBFC; }
+    .automation-stat small { color:#8A93A2; margin-bottom:5px; }
+    .automation-stat strong { font-size:1rem; }
+    .automation-status { min-height:68px; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 14px; border:1px solid #EEF0F4; border-radius:12px; }
     .orders-loading { height:86px; display:flex; align-items:center; justify-content:center; gap:10px; color:#667085; border-bottom:1px solid #EEF0F4; }
     .orders-loading.d-none { display:none !important; }
     .orders-table thead th { height:46px; padding:.65rem 1rem; color:#87909F; background:#F9FAFB; font-size:.68rem; text-transform:uppercase; letter-spacing:.07em; }
@@ -109,6 +168,9 @@
         .orders-card-header > div:last-child { width:100%; }
         .order-filter { flex:1; }
         .order-details-grid { grid-template-columns:1fr; }
+        .automation-card-header { align-items:flex-start; flex-direction:column; }
+        .automation-toggle { width:100%; }
+        .automation-status { align-items:flex-start; flex-direction:column; }
     }
 </style>
 @endpush
@@ -442,6 +504,98 @@ function escapeHtml(value) {
     element.textContent = String(value);
     return element.innerHTML;
 }
+
+const automationToggle = document.getElementById('toggleAutomation');
+const automationToggleText = document.getElementById('toggleText');
+const automationRunNow = document.getElementById('runNow');
+let automationEnabled = false;
+
+async function automationRequest(url, options = {}) {
+    const response = await fetch(url, {
+        ...options,
+        headers: {
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+            ...(options.headers || {})
+        }
+    });
+    const data = await response.json();
+    if (!response.ok) {
+        throw new Error(data.error || data.message || 'Automation request failed.');
+    }
+    return data;
+}
+
+function renderAutomation(data) {
+    const automation = data.automation || {};
+    automationEnabled = Boolean(data.enabled);
+    automationToggle.className = automationEnabled
+        ? 'btn automation-toggle btn-danger px-4'
+        : 'btn automation-toggle btn-success px-4';
+    automationToggleText.textContent = automationEnabled ? 'Turn Off' : 'Turn On';
+    document.getElementById('stateBadge').textContent = automationEnabled ? 'ON - Running' : 'OFF - Stopped';
+    document.getElementById('stateBadge').className = automationEnabled
+        ? 'text-success'
+        : 'text-secondary';
+    document.getElementById('lastChecked').textContent =
+        automation.last_checked_at ? new Date(automation.last_checked_at).toLocaleString() : 'Never';
+    document.getElementById('checkedCount').textContent = automation.checked_count ?? 0;
+    document.getElementById('markedCount').textContent = automation.marked_count ?? 0;
+    document.getElementById('latestStatus').textContent =
+        (automation.last_status || 'idle').toUpperCase();
+
+    const errorElement = document.getElementById('latestError');
+    if (automation.last_error) {
+        errorElement.textContent = automation.last_error;
+        errorElement.classList.remove('d-none');
+    } else {
+        errorElement.classList.add('d-none');
+    }
+}
+
+async function refreshAutomationStatus() {
+    try {
+        renderAutomation(await automationRequest('/dashboard/mark-paid/status'));
+    } catch (error) {
+        document.getElementById('latestStatus').textContent = 'Status unavailable';
+        document.getElementById('latestError').textContent = error.message;
+        document.getElementById('latestError').classList.remove('d-none');
+    }
+}
+
+automationToggle.addEventListener('click', async () => {
+    automationToggle.disabled = true;
+    automationToggle.querySelector('.spinner-border').classList.remove('d-none');
+    try {
+        renderAutomation(await automationRequest('/dashboard/mark-paid/toggle', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ enabled: !automationEnabled })
+        }));
+        loadOrders(document.getElementById('orderType').value);
+    } catch (error) {
+        Swal.fire({ icon: 'error', title: 'Automation error', text: error.message });
+    } finally {
+        automationToggle.disabled = false;
+        automationToggle.querySelector('.spinner-border').classList.add('d-none');
+    }
+});
+
+automationRunNow.addEventListener('click', async () => {
+    automationRunNow.disabled = true;
+    try {
+        const data = await automationRequest('/dashboard/mark-paid/run', { method: 'POST' });
+        renderAutomation({ enabled: Boolean(data.automation?.enabled), automation: data.automation });
+        loadOrders(document.getElementById('orderType').value);
+    } catch (error) {
+        Swal.fire({ icon: 'error', title: 'Automation error', text: error.message });
+    } finally {
+        automationRunNow.disabled = false;
+    }
+});
+
+refreshAutomationStatus();
+setInterval(refreshAutomationStatus, 5000);
 </script>
 
 @endsection

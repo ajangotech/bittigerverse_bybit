@@ -58,12 +58,7 @@
 
     <a class="nav-link {{ request()->is('dashboard/orders*') ? 'active' : '' }}"
         href="/dashboard/orders">
-        <i class="bi bi-hourglass-split me-2"></i> Pending Orders
-    </a>
-    
-    <a class="nav-link {{ request()->is('dashboard/mark-paid*') ? 'active' : '' }}"
-       href="/dashboard/mark-paid">
-        <i class="bi bi-credit-card-2-front me-2"></i> Mark as Paid
+        <i class="bi bi-box-seam me-2"></i> Manage Orders
     </a>
 </nav>
 
