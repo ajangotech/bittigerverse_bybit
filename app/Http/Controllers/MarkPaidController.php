@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\MarkPaidAutomation;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class MarkPaidController extends Controller
+{
+    public function page()
+    {
+        return view('orders.mark-paid');
+    }
+
+    public function status(Request $request): JsonResponse
+    {
+        $automation = MarkPaidAutomation::firstOrCreate([
+            'user_id' => $request->user()->id,
+        ]);
+
+        return response()->json([
+            'status' => true,
+            'enabled' => $automation->enabled,
+            'automation' => $automation,
+        ]);
+    }
+
+    public function toggle(Request $request): JsonResponse
+    {
+        $enabled = $request->boolean('enabled');
+        $automation = MarkPaidAutomation::firstOrCreate([
+            'user_id' => $request->user()->id,
+        ]);
+
+        if ($enabled && (!$request->user()->api_url || !$request->user()->bybit_api_key || !$request->user()->bybit_api_secret)) {
+            return response()->json([
+                'status' => false,
+                'error' => 'Configure the Bybit API URL and credentials before enabling automation.',
+                'enabled' => false,
+            ], 422);
+        }
+
+        $automation->update([
+            'enabled' => $enabled,
+            'last_status' => $enabled ? 'running' : 'idle',
+            'last_error' => null,
+        ]);
+
+        return response()->json([
+            'status' => true,
+            'enabled' => $automation->enabled,
+            'message' => $enabled
+                ? 'Mark as paid automation started.'
+                : 'Mark as paid automation stopped.',
+            'automation' => $automation->fresh(),
+        ]);
+    }
+
+    public function runNow(Request $request): JsonResponse
+    {
+        \Illuminate\Support\Facades\Artisan::call('mark-paid:run', [
+            '--user' => $request->user()->id,
+        ]);
+
+        $automation = MarkPaidAutomation::where('user_id', $request->user()->id)->first();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Automation check completed.',
+            'automation' => $automation,
+            'output' => trim(\Illuminate\Support\Facades\Artisan::output()),
+        ]);
+    }
+}

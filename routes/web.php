@@ -9,6 +9,7 @@ use App\Http\Controllers\DigitalOceanController;
 use App\Http\Controllers\OrdersController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\MarkPaidController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
@@ -47,6 +48,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard/payments', [PaymentController::class, 'index'])->name('dashboard.payments');
 
     Route::get('/dashboard/orders', [OrdersController::class, 'orders'])->name('dashboard.orders');
+
+    Route::get('/dashboard/mark-paid', [MarkPaidController::class, 'page'])->name('dashboard.mark-paid');
+    Route::get('/dashboard/mark-paid/status', [MarkPaidController::class, 'status'])->name('dashboard.mark-paid.status');
+    Route::post('/dashboard/mark-paid/toggle', [MarkPaidController::class, 'toggle'])->name('dashboard.mark-paid.toggle');
+    Route::post('/dashboard/mark-paid/run', [MarkPaidController::class, 'runNow'])->name('dashboard.mark-paid.run');
 
     Route::post('/competitors/store', [CompetitorController::class, 'store'])->name('dashboard.com.store');
 

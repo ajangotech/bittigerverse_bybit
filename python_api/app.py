@@ -596,13 +596,37 @@ def online_ads(data):
 @require_api_keys
 def mark_as_paid(data):
     try:
+        order_id = data.get("orderId")
+        payment_type = data.get("paymentType")
+        payment_id = data.get("paymentId")
+
+        if not order_id or payment_type in (None, "") or payment_id in (None, ""):
+            return jsonify({
+                "status": False,
+                "retCode": 100,
+                "ret_msg": "orderId, paymentType, and paymentId are required"
+            }), 400
+
         api = get_api(data)
         result = api.mark_as_paid(
-            orderId=data.get("orderId"),
-            paymentType=str(data.get("paymentType")),
-            paymentId=str(data.get("paymentId")),
+            orderId=str(order_id),
+            paymentType=str(payment_type),
+            paymentId=str(payment_id),
         )
-        return jsonify(result)
+        ret_code = result.get("ret_code", result.get("retCode")) if isinstance(result, dict) else None
+        successful = bool(result.get("result")) if isinstance(result, dict) else False
+        if ret_code is not None:
+            try:
+                successful = successful or int(ret_code) == 0
+            except (TypeError, ValueError):
+                successful = successful
+
+        return jsonify({
+            "status": successful,
+            "retCode": ret_code,
+            "ret_msg": result.get("ret_msg", result.get("retMsg")) if isinstance(result, dict) else None,
+            "result": result,
+        }), 200 if successful else 400
     except Exception as e:
         return jsonify({"status": False, "error": str(e)}), 500
 
