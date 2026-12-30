@@ -130,39 +130,6 @@ def _store_price_limit(ad_id, payload):
     _price_limit_cache[ad_id] = {"ts": time.time(), "payload": payload}
 
 
-def parse_bybit_price_limits(error_message):
-    """Extract Bybit P2P allowed minimum/maximum prices from an API error."""
-    if not error_message:
-        return None
-
-    text = str(error_message)
-    patterns = (
-        r"lower than\s+([0-9]+(?:\.[0-9]+)?)\s+or higher than\s+([0-9]+(?:\.[0-9]+)?)",
-        r"not less than\s+([0-9]+(?:\.[0-9]+)?)\s+and not greater than\s+([0-9]+(?:\.[0-9]+)?)",
-        r"fixed price must be between\s+([0-9]+(?:\.[0-9]+)?)\s+and\s+([0-9]+(?:\.[0-9]+)?)",
-        r"price must be between\s+([0-9]+(?:\.[0-9]+)?)\s+and\s+([0-9]+(?:\.[0-9]+)?)",
-        r"\bbetween\s+([0-9]+(?:\.[0-9]+)?)\s+and\s+([0-9]+(?:\.[0-9]+)?)",
-        r"(?:minimum|min)[\s:=]+([0-9]+(?:\.[0-9]+)?).*?(?:maximum|max)[\s:=]+([0-9]+(?:\.[0-9]+)?)",
-    )
-
-    for pattern in patterns:
-        match = re.search(pattern, text, flags=re.IGNORECASE)
-        if not match:
-            continue
-
-        minimum_price = match.group(1).replace(",", "").strip()
-        maximum_price = match.group(2).replace(",", "").strip()
-
-        if not minimum_price:
-            minimum_price = "0"
-        if not maximum_price:
-            continue
-
-        return minimum_price, maximum_price
-
-    return None
-
-
 @app.route("/", methods=["GET"])
 def home():
     return jsonify(
@@ -216,62 +183,52 @@ def update_ad(data):
 #  2. Otherwise acquire a per-ad lock so overlapping concurrent requests
 #     share a SINGLE Bybit probe (the rest wait, then read the cache).
 #  3. One Bybit API call per TTL window — no flood, no 75-line burst.
-
-# =========================
-# 📈 GET MAXIMUM AD PRICE
-# =========================
 @app.route("/api/ad-price-limit", methods=["POST"])
 @require_api_keys
 def ad_price_limit(data):
-    try:
-        api = get_api(data)
+    ad_id = data.get("id")
+    if not ad_id:
+        return jsonify({"status": False, "error": "Ad id is required"}), 400
 
-        # Extract payment IDs
-        payment_ids = [
-            p.get("id")
-            for p in data.get("paymentTerms", [])
-            if isinstance(p, dict) and p.get("id")
-        ]
+    requested_price = str(data.get("price", "0"))
 
-        tp = data.get("tradingPreferenceSet", {})
+    # Fast path: fresh cache, no Bybit call at all
+    cached = _cached_price_limit(ad_id)
+    if cached is not None:
+        _price_limit_stats["cache_hits"] += 1
+        app.logger.info(
+            f"[ad-price-limit] CACHE HIT for ad {ad_id} "
+            f"(bybit_calls={_price_limit_stats['bybit_calls']}, "
+            f"cache_hits={_price_limit_stats['cache_hits']})"
+        )
+        return jsonify(cached)
 
-        trading_pref = {
-            "hasUnPostAd": int(tp.get("hasUnPostAd", 0)),
-            "isKyc": int(tp.get("isKyc", 0)),
-            "isEmail": int(tp.get("isEmail", 0)),
-            "isMobile": int(tp.get("isMobile", 0)),
-            "hasRegisterTime": int(tp.get("hasRegisterTime", 0)),
-            "registerTimeThreshold": int(
-                tp.get("registerTimeThreshold", 0)
-            ),
-            "orderFinishNumberDay30": int(
-                tp.get("orderFinishNumberDay30", 0)
-            ),
-            "hasOrderFinishNumberDay30": int(
-                tp.get("hasOrderFinishNumberDay30", 0)
-            ),
-            "hasCompleteRateDay30": int(
-                tp.get("hasCompleteRateDay30", 0)
-            ),
-            "hasNationalLimit": int(
-                tp.get("hasNationalLimit", 0)
-            ),
-            "completeRateDay30": tp.get(
-                "completeRateDay30", ""
-            ),
-            "nationalLimit": tp.get(
-                "nationalLimit", ""
+    # Slow path: one caller probes, the rest wait for the cache
+    with _price_limit_lock:
+        # Re-check inside the lock (another request may have just filled it)
+        cached = _cached_price_limit(ad_id)
+        if cached is not None:
+            _price_limit_stats["cache_hits"] += 1
+            app.logger.info(
+                f"[ad-price-limit] CACHE HIT (post-lock) for ad {ad_id} "
+                f"(bybit_calls={_price_limit_stats['bybit_calls']}, "
+                f"cache_hits={_price_limit_stats['cache_hits']})"
             )
-        }
+            return jsonify(cached)
+
+        _price_limit_stats["bybit_calls"] += 1
+        app.logger.info(
+            f"[ad-price-limit] BYBIT CALL #{_price_limit_stats['bybit_calls']} "
+            f"for ad {ad_id}"
+        )
+
+        api = get_api(data)
+        payment_ids = extract_payment_ids(data)
+        trading_pref = build_trading_pref(data.get("tradingPreferenceSet"))
 
         try:
-
-            # This is ONLY used to ask Bybit for its
-            # allowed price range.
-            #
-            # The response is NOT used to update anything.
             api.update_ad(
-                id=data.get("id"),
+                id=ad_id,
                 priceType=int(data.get("priceType", 0)),
                 premium=float(data.get("premium", 0)),
                 price=float(data.get("price")),
@@ -281,91 +238,44 @@ def ad_price_limit(data):
                 tradingPreferenceSet=trading_pref,
                 paymentIds=payment_ids,
                 actionType="MODIFY",
-                quantity=str(
-                    data.get("quantity")
-                    or data.get("lastQuantity")
-                    or "1"
-                ),
-                paymentPeriod=int(
-                    data.get("paymentPeriod", 15)
-                )
+                quantity=str(data.get("quantity") or data.get("lastQuantity") or "1"),
+                paymentPeriod=int(data.get("paymentPeriod", 15)),
             )
 
-            # If the requested price is accepted,
-            # simply return the requested price.
-            requested_price = str(data.get("price", "0"))
-
-            return jsonify({
+            payload = {
                 "status": True,
                 "price_limit": False,
-                "price": requested_price
-            })
+                "price": requested_price,
+            }
+            _store_price_limit(ad_id, payload)
+            return jsonify(payload)
 
         except Exception as e:
-
             error_message = str(e)
-
-            # ---------------------------------
-            # EXTRACT BYBIT PRICE RANGE
-            # ---------------------------------
-            import re
-
-            pattern = (
-                r"lower than\s+([\d.]+)"
-                r"\s+or higher than\s+([\d.]+)"
-            )
-
-            match = re.search(
-                pattern,
-                error_message
-            )
+            pattern = r"lower than\s+([\d.]+)\s+or higher than\s+([\d.]+)"
+            match = re.search(pattern, error_message)
 
             if match:
-
                 minimum_price = match.group(1).rstrip(".")
                 maximum_price = match.group(2).rstrip(".")
+                req_val = float(requested_price)
 
-                requested_price = str(
-                    data.get("price", "0")
-                )
-
-                return jsonify({
+                payload = {
                     "status": True,
                     "price_limit": True,
-
                     "price": maximum_price,
-
                     "minimum_price": minimum_price,
                     "maximum_price": maximum_price,
-
                     "requested_price": requested_price,
+                    "price_exceeded": req_val > float(maximum_price),
+                    "price_below_minimum": req_val < float(minimum_price),
+                }
+                _store_price_limit(ad_id, payload)
+                return jsonify(payload)
 
-                    "price_exceeded": (
-                        float(requested_price)
-                        > float(maximum_price)
-                    ),
+            return jsonify({"status": False, "error": error_message}), 500
 
-                    "price_below_minimum": (
-                        float(requested_price)
-                        < float(minimum_price)
-                    )
-                })
 
-            # ---------------------------------
-            # OTHER ERROR
-            # ---------------------------------
-            return jsonify({
-                "status": False,
-                "error": error_message
-            }), 500
-
-    except Exception as e:
-
-        return jsonify({
-            "status": False,
-            "error": str(e)
-        }), 500# =========================
-        
 # =========================
 # 💳 PAYMENT TYPES
 # =========================
