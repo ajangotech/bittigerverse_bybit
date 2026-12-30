@@ -139,6 +139,7 @@ def parse_bybit_price_limits(error_message):
     patterns = (
         r"lower than\s+([\d,.]+)\s+or higher than\s+([\d,.]+)",
         r"not less than\s+([\d,.]+)\s+and not greater than\s+([\d,.]+)",
+        r"fixed price must be between\s+([\d,.]+)\s+and\s+([\d,.]+)",
         r"(?:minimum|min)[\s:=]+([\d,.]+).*?(?:maximum|max)[\s:=]+([\d,.]+)",
     )
 
