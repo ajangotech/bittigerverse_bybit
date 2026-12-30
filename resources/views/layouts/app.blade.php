@@ -172,16 +172,19 @@
                             </ul>
 
                             <div class="modal fade" id="changePasswordModal" tabindex="-1">
-                                <div class="modal-dialog">
-                                    <div class="modal-content rounded-4 border-0 shadow">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content rounded-4 border-0 shadow-lg">
 
-                                        <div class="modal-header">
-                                            <h5 class="modal-title fw-bold">Change Password</h5>
+                                        <div class="modal-header border-0 px-4 pt-4 pb-2">
+                                            <div>
+                                                <span class="text-muted small d-block text-uppercase fw-bold">Security</span>
+                                                <h5 class="modal-title fw-bold mb-0">Change Password</h5>
+                                            </div>
                                             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                         </div>
 
                                         <form id="changePasswordForm">
-                                            <div class="modal-body">
+                                            <div class="modal-body px-4 py-3">
 
                                                 <div class="mb-3">
                                                     <label class="form-label">Current Password</label>
@@ -209,9 +212,10 @@
 
                                             </div>
 
-                                            <div class="modal-footer">
-                                                <button type="submit" class="btn text-white" style="background:#E37216;">
-                                                    Update Password
+                                            <div class="modal-footer border-0 px-4 pb-4 pt-2">
+                                                <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn text-white px-4" style="background:#E37216;">
+                                                    <i class="bi bi-shield-check me-1"></i> Update Password
                                                 </button>
                                             </div>
                                         </form>

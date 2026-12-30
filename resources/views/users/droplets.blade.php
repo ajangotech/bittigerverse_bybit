@@ -1,47 +1,61 @@
 @extends('layouts.app')
 
 @section('content')
+@push('styles')
+<style>
+    .droplets-hero { min-height:132px; display:flex; align-items:center; justify-content:space-between; gap:20px; padding:24px 28px; margin-bottom:24px; border-radius:18px; color:#fff; background:linear-gradient(125deg,#202939 0%,#30394a 62%,#243e5a 100%); }
+    .droplets-hero-content { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; min-width:0; }
+    .droplets-hero h2 { font-size:2rem; letter-spacing:-.04em; margin:0 0 6px; line-height:1.15; }
+    .droplets-hero p { margin:0; color:#CDD3DD; }
+    .infrastructure-badge { display:inline-flex; align-items:center; gap:7px; padding:7px 10px; margin-bottom:12px; border-radius:999px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.09); font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.08em; line-height:1; }
+    .infrastructure-badge::before { content:''; width:7px; height:7px; border-radius:50%; background:#66A3FF; box-shadow:0 0 0 4px rgba(102,163,255,.12); }
+    .droplets-card { border-radius:16px; overflow:hidden; }
+    .droplets-card-header { min-height:76px; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 20px; border-bottom:1px solid #EEF0F4; }
+    .droplets-card-header h5 { margin:0; font-size:1rem; font-weight:800; }
+    .droplet-name { display:flex; align-items:center; gap:10px; }
+    .droplet-avatar { width:38px; height:38px; display:grid; place-items:center; border-radius:11px; background:#EDF4FF; color:#3977C7; }
+    .resource-grid { display:grid; grid-template-columns:repeat(3,minmax(54px,1fr)); gap:6px; min-width:170px; }
+    .resource-grid div { padding:7px 8px; border:1px solid #EEF0F4; border-radius:9px; background:#FAFBFC; text-align:center; }
+    .resource-grid strong, .resource-grid small { display:block; }
+    .resource-grid small { color:#98A2B3; font-size:.68rem; }
+    .droplet-status { display:inline-flex; align-items:center; gap:7px; padding:5px 9px; border-radius:999px; font-size:.72rem; font-weight:800; }
+    .droplet-status::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
+    .droplet-status.active { color:#168A59; background:#ECFDF3; }
+    .droplet-status.off { color:#667085; background:#F2F4F7; }
+    .droplet-status.other { color:#B54708; background:#FFFAEB; }
+    .droplet-id { color:#667085; background:#F2F4F7; border-radius:999px; }
+    @media (max-width:767.98px) { .droplets-hero { align-items:flex-start; flex-direction:column; padding:20px; } .droplets-card-header { align-items:flex-start; flex-direction:column; } }
+</style>
+@endpush
 
-<div class="container">
+<div class="container-fluid px-0">
+    <section class="droplets-hero" aria-label="Manage droplets header">
+        <div class="droplets-hero-content">
+            <div class="infrastructure-badge">DigitalOcean</div>
+            <h2>Manage Droplets</h2>
+            <p>Monitor infrastructure and manage server actions.</p>
+        </div>
+        <button type="button" class="btn btn-light px-4" onclick="location.reload()">
+            <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+        </button>
+    </section>
 
-    <div class="card shadow-sm border-0 rounded-4">
+    @if(isset($error) && $error)
+        <div class="alert alert-danger mb-4"><strong>DigitalOcean Error:</strong> {{ $error }}</div>
+    @endif
 
-        <div class="card-body p-4">
-
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <div>
-                    <h5 class="fw-bold mb-1">Droplets Management</h5>
-                    <small class="text-muted">
-                        Manage your DigitalOcean servers
-                    </small>
-                </div>
-
-                <button class="btn btn-dark btn-sm" onclick="location.reload()">
-                    <i class="fas fa-sync-alt me-1"></i>
-                    Refresh
-                </button>
+    <div class="card droplets-card">
+        <div class="card-header droplets-card-header">
+            <div>
+                <h5>Your Droplets</h5>
+                <p class="text-muted mb-0 small">Cloud server inventory</p>
             </div>
-
-            @if(isset($error) && $error)
-                <div class="alert alert-danger">
-                    <strong>DigitalOcean Error:</strong>
-                    {{ $error }}
-                </div>
-            @endif
-
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold mb-0">Your Droplets</h6>
-
-                <span class="badge bg-dark">
-                    {{ count($droplets) }} Droplets
-                </span>
-            </div>
-
+            <span class="badge bg-dark">{{ count($droplets ?? []) }} Droplets</span>
+        </div>
+        <div class="card-body p-0">
             <div class="table-responsive">
-
-                <table class="table table-hover align-middle">
-
-                    <thead class="text-muted small text-uppercase">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
                         <tr>
                             <th>Droplet</th>
                             <th>ID</th>
@@ -52,316 +66,134 @@
                             <th>Actions</th>
                         </tr>
                     </thead>
-
                     <tbody>
-
-                        @forelse($droplets as $droplet)
-
+                        @forelse($droplets ?? [] as $droplet)
                             @php
                                 $publicIp = collect($droplet['networks']['v4'] ?? [])
                                     ->firstWhere('type', 'public')['ip_address'] ?? 'N/A';
+                                $status = $droplet['status'] ?? 'unknown';
+                                $statusClass = $status === 'active'
+                                    ? 'active'
+                                    : ($status === 'off' ? 'off' : 'other');
                             @endphp
-
                             <tr id="droplet-{{ $droplet['id'] }}">
-
-                                {{-- NAME --}}
                                 <td>
-
-                                    <div class="fw-bold">
-                                        {{ $droplet['name'] }}
-                                    </div>
-
-                                    <small class="text-muted">
-                                        {{ $droplet['image']['distribution'] ?? 'Unknown OS' }}
-                                        {{ $droplet['image']['version'] ?? '' }}
-                                    </small>
-
-                                </td>
-
-                                {{-- ID --}}
-                                <td>
-                                    <span class="badge bg-light text-dark">
-                                        {{ $droplet['id'] }}
-                                    </span>
-                                </td>
-
-                                {{-- STATUS --}}
-                                <td>
-
-                                    @if($droplet['status'] === 'active')
-
-                                        <span class="badge bg-success">
-                                            Active
-                                        </span>
-
-                                    @elseif($droplet['status'] === 'off')
-
-                                        <span class="badge bg-secondary">
-                                            Off
-                                        </span>
-
-                                    @else
-
-                                        <span class="badge bg-warning text-dark">
-                                            {{ ucfirst($droplet['status']) }}
-                                        </span>
-
-                                    @endif
-
-                                </td>
-
-                                {{-- IP --}}
-                                <td>
-                                    <code>{{ $publicIp }}</code>
-                                </td>
-
-                                {{-- REGION --}}
-                                <td>
-                                    {{ $droplet['region']['name'] ?? 'N/A' }}
-
-                                    <br>
-
-                                    <small class="text-muted">
-                                        {{ $droplet['region']['slug'] ?? '' }}
-                                    </small>
-                                </td>
-
-                                {{-- RESOURCES --}}
-                                <td>
-
-                                    <small>
-
-                                        <strong>
-                                            {{ $droplet['vcpus'] }}
-                                        </strong>
-                                        CPU
-
-                                        <br>
-
-                                        <strong>
-                                            {{ number_format($droplet['memory'] / 1024, 1) }} GB
-                                        </strong>
-                                        RAM
-
-                                        <br>
-
-                                        <strong>
-                                            {{ $droplet['disk'] }} GB
-                                        </strong>
-                                        Disk
-
-                                    </small>
-
-                                </td>
-
-                                {{-- ACTIONS --}}
-                                <td>
-
-                                    <div class="dropdown">
-
-                                        <button
-                                            class="btn btn-sm btn-outline-dark dropdown-toggle"
-                                            data-bs-toggle="dropdown">
-
-                                            Manage
-
-                                        </button>
-
-                                        <ul class="dropdown-menu dropdown-menu-end">
-
-                                            <li>
-                                                <button
-                                                    class="dropdown-item"
-                                                    onclick="restartDroplet(
-                                                        {{ $droplet['id'] }},
-                                                        '{{ addslashes($droplet['name']) }}'
-                                                    )">
-
-                                                    <i class="fas fa-sync-alt me-2"></i>
-                                                    Restart
-                                                </button>
-                                            </li>
-
-                                            <li>
-                                                <button
-                                                    class="dropdown-item text-danger"
-                                                    onclick="powerCycleDroplet(
-                                                        {{ $droplet['id'] }},
-                                                        '{{ addslashes($droplet['name']) }}'
-                                                    )">
-
-                                                    <i class="fas fa-power-off me-2"></i>
-                                                    Power Cycle
-                                                </button>
-                                            </li>
-
-                                        </ul>
-
-                                    </div>
-
-                                </td>
-
-                            </tr>
-
-                        @empty
-
-                            <tr>
-
-                                <td colspan="7" class="text-center py-5">
-
-                                    <div class="text-muted">
-
-                                        <i class="fas fa-server fa-2x mb-3"></i>
-
+                                    <div class="droplet-name">
+                                        <span class="droplet-avatar"><i class="bi bi-server"></i></span>
                                         <div>
-                                            No DigitalOcean droplets found.
+                                            <strong>{{ $droplet['name'] }}</strong>
+                                            <small class="d-block text-muted">
+                                                {{ $droplet['image']['distribution'] ?? 'Unknown OS' }} {{ $droplet['image']['version'] ?? '' }}
+                                            </small>
                                         </div>
-
                                     </div>
-
                                 </td>
-
+                                <td><span class="badge droplet-id">{{ $droplet['id'] }}</span></td>
+                                <td><span class="droplet-status {{ $statusClass }}">{{ ucfirst($status) }}</span></td>
+                                <td><code class="text-dark">{{ $publicIp }}</code></td>
+                                <td>
+                                    <strong>{{ $droplet['region']['name'] ?? 'N/A' }}</strong>
+                                    <small class="d-block text-muted">{{ $droplet['region']['slug'] ?? '' }}</small>
+                                </td>
+                                <td>
+                                    <div class="resource-grid">
+                                        <div><strong>{{ $droplet['vcpus'] ?? '-' }}</strong><small>CPU</small></div>
+                                        <div><strong>{{ number_format(($droplet['memory'] ?? 0) / 1024, 1) }}GB</strong><small>RAM</small></div>
+                                        <div><strong>{{ $droplet['disk'] ?? '-' }}GB</strong><small>Disk</small></div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="dropdown">
+                                        <button type="button" class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown">
+                                            <i class="bi bi-gear me-1"></i> Manage
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li>
+                                                <button type="button" class="dropdown-item" onclick='restartDroplet({{ json_encode($droplet["id"]) }}, {{ json_encode($droplet["name"]) }})'>
+                                                    <i class="bi bi-arrow-clockwise me-2"></i>Restart
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <button type="button" class="dropdown-item text-danger" onclick='powerCycleDroplet({{ json_encode($droplet["id"]) }}, {{ json_encode($droplet["name"]) }})'>
+                                                    <i class="bi bi-power me-2"></i>Power Cycle
+                                                </button>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </td>
                             </tr>
-
+                        @empty
+                            <tr>
+                                <td colspan="7" class="text-center py-5">
+                                    <i class="bi bi-server fs-2 d-block mb-3 text-muted"></i>
+                                    <span class="text-muted">No DigitalOcean droplets found.</span>
+                                </td>
+                            </tr>
                         @endforelse
-
                     </tbody>
-
                 </table>
-
             </div>
-
         </div>
-
     </div>
-
 </div>
 
-
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
-
-const csrfToken = document
-    .querySelector('meta[name="csrf-token"]')
-    .getAttribute('content');
-
-
-/*
-|--------------------------------------------------------------------------
-| RESTART DROPLET
-|--------------------------------------------------------------------------
-*/
-
-async function restartDroplet(id, name)
-{
-    if (!confirm(
-        `Are you sure you want to restart "${name}"?`
-    )) {
-        return;
+    function getCsrfToken() {
+        return document.querySelector('meta[name="csrf-token"]')?.content || '{{ csrf_token() }}';
     }
 
-    try {
+    async function runDropletAction(id, name, action, options) {
+        const confirmed = await Swal.fire({
+            title: options.title,
+            text: options.text.replace(':name', name),
+            icon: options.icon,
+            showCancelButton: true,
+            confirmButtonText: options.confirmText,
+            confirmButtonColor: options.confirmColor
+        });
+        if (!confirmed.isConfirmed) return;
 
-        const response = await fetch(
-            `/dashboard/droplets/${id}/restart`,
-            {
+        try {
+            const response = await fetch(`/dashboard/droplets/${id}/${action}`, {
                 method: 'POST',
-
                 headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
-                    'Accept': 'application/json'
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken()
                 }
-            }
-        );
-
-        const data = await response.json();
-
-        if (data.status === 'success') {
-
-            alert(
-                `Restart initiated for ${name}.`
-            );
-
-        } else {
-
-            alert(
-                data.message || 'Failed to restart droplet.'
-            );
-
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || `Failed to ${action} droplet.`);
+            Swal.fire({ icon: 'success', title: options.successTitle, text: data.message });
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: options.errorTitle, text: error.message });
         }
-
-    } catch (error) {
-
-        console.error(error);
-
-        alert(
-            'Unable to communicate with the server.'
-        );
-
-    }
-}
-
-
-/*
-|--------------------------------------------------------------------------
-| POWER CYCLE DROPLET
-|--------------------------------------------------------------------------
-*/
-
-async function powerCycleDroplet(id, name)
-{
-    const confirmed = confirm(
-        `WARNING!\n\n` +
-        `Power Cycle will forcibly restart "${name}".\n\n` +
-        `Are you sure you want to continue?`
-    );
-
-    if (!confirmed) {
-        return;
     }
 
-    try {
-
-        const response = await fetch(
-            `/dashboard/droplets/${id}/power-cycle`,
-            {
-                method: 'POST',
-
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
-                    'Accept': 'application/json'
-                }
-            }
-        );
-
-        const data = await response.json();
-
-        if (data.status === 'success') {
-
-            alert(
-                `Power cycle initiated for ${name}.`
-            );
-
-        } else {
-
-            alert(
-                data.message || 'Failed to power cycle droplet.'
-            );
-
-        }
-
-    } catch (error) {
-
-        console.error(error);
-
-        alert(
-            'Unable to communicate with the server.'
-        );
-
+    function restartDroplet(id, name) {
+        return runDropletAction(id, name, 'restart', {
+            title: 'Restart droplet?',
+            text: 'Restart :name?',
+            icon: 'question',
+            confirmText: 'Restart',
+            confirmColor: '#3977C7',
+            successTitle: 'Restart initiated',
+            errorTitle: 'Unable to restart'
+        });
     }
-}
 
+    function powerCycleDroplet(id, name) {
+        return runDropletAction(id, name, 'power-cycle', {
+            title: 'Power cycle droplet?',
+            text: 'Force a power cycle of :name?',
+            icon: 'warning',
+            confirmText: 'Power Cycle',
+            confirmColor: '#D92D20',
+            successTitle: 'Power cycle initiated',
+            errorTitle: 'Unable to power cycle'
+        });
+    }
 </script>
-
+@endpush
 @endsection
