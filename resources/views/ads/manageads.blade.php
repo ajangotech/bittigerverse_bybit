@@ -1,157 +1,102 @@
 @extends('layouts.app')
 
 @section('content')
-
 <div id="toast" class="app-toast"></div>
 
+@push('styles')
 <style>
-    .app-toast {
-        position: fixed;
-        bottom: 30px;
-        right: 30px;
-        min-width: 250px;
-        padding: 14px 18px;
-        border-radius: 10px;
-        color: #fff;
-        font-weight: 500;
-        font-size: 14px;
-        background: #111;
-        box-shadow: 0 10px 25px rgba(0,0,0,0.25);
-        opacity: 0;
-        transform: translateY(20px);
-        transition: all 0.3s ease;
-        z-index: 9999;
-    }
-
-    .app-toast.show {
-        opacity: 1;
-        transform: translateY(0);
-    }
-
-    .app-toast.success {
-        background: #E37216;
-    }
-
-    .app-toast.error {
-        background: #000;
-        border: 1px solid #E37216;
-    }
-    .ads-card {
-        border-radius: 16px;
-        border: 1px solid #eee;
-        box-shadow: 0 4px 18px rgba(0,0,0,0.05);
-    }
-
-    .price-box {
-        font-size: 1.5rem;
-        font-weight: 700;
-        color: #E37216;
-    }
-
-    .mini-info {
-        font-size: 12px;
-        color: #888;
-    }
-
-    .fast-input {
-        font-size: 18px;
-        font-weight: 600;
-    }
+    .manage-ads-hero { min-height:132px; display:flex; align-items:center; justify-content:space-between; gap:20px; padding:24px 28px; margin-bottom:24px; border-radius:18px; color:#fff; background:linear-gradient(125deg,#202939 0%,#30394a 62%,#243e5a 100%); }
+    .manage-ads-hero h2 { font-size:2rem; letter-spacing:-.04em; margin:0 0 6px; }
+    .manage-ads-hero p { margin:0; color:#CDD3DD; }
+    .live-ad-badge { display:inline-flex; align-items:center; gap:7px; padding:7px 10px; border-radius:999px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.09); font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.08em; }
+    .live-ad-badge::before { content:''; width:7px; height:7px; border-radius:50%; background:#12B76A; box-shadow:0 0 0 4px rgba(18,183,106,.12); }
+    .manage-ad-card { height:100%; border-radius:16px; overflow:hidden; transition:.18s ease; }
+    .manage-ad-card:hover { border-color:#DDE3EC; box-shadow:0 14px 34px rgba(38,48,65,.075) !important; transform:translateY(-1px); }
+    .manage-ad-card .card-header { min-height:72px; display:flex; align-items:center; justify-content:space-between; padding:16px 20px; background:linear-gradient(180deg,#fff,#FCFDFE); border-bottom:1px solid #EEF0F4; }
+    .manage-ad-card .card-header h5 { margin:0; font-size:1rem; font-weight:800; }
+    .manage-ad-pill { color:#3977C7; background:#EDF4FF; border:1px solid #CFE0FB; }
+    .ad-detail-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .ad-detail { min-height:68px; display:flex; flex-direction:column; justify-content:center; padding:12px 14px; border:1px solid #EEF0F4; border-radius:12px; background:#FAFBFC; transition:.18s ease; }
+    .ad-detail:hover { border-color:#DDE3EC; background:#F7F9FC; }
+    .ad-detail small { color:#8A93A2; margin-bottom:4px; }
+    .ad-detail strong { color:#344054; }
+    .price-update-panel { border:1px solid #F2C79E; border-radius:14px; background:#FFF9F4; }
+    .price-input { min-height:58px; border-radius:12px 0 0 12px; border-right:0; font-size:1.25rem; font-weight:800; }
+    .price-prefix { min-width:52px; justify-content:center; border-radius:12px 0 0 12px; background:#fff; color:#C95D10; font-size:1.05rem; font-weight:800; }
+    .price-update-button { min-height:48px; border:0; border-radius:12px; background:linear-gradient(135deg,#E37216,#C95D10); color:#fff; font-weight:800; }
+    .price-update-button:hover { color:#fff; background:linear-gradient(135deg,#EF8127,#C55309); }
+    .market-select-card { border:1px solid #DDE8F8; border-radius:14px; background:#F7FAFF; }
+    .app-toast { position:fixed; right:24px; bottom:24px; z-index:1090; max-width:min(360px,calc(100vw - 48px)); padding:13px 16px; border-radius:12px; color:#fff; background:#344054; box-shadow:0 14px 34px rgba(27,39,58,.22); opacity:0; transform:translateY(16px); pointer-events:none; transition:.22s ease; }
+    .app-toast.show { opacity:1; transform:translateY(0); }
+    .app-toast.success { background:#168A59; }
+    .app-toast.error { background:#344054; border-left:4px solid #E37216; }
+    @media (max-width:767.98px) { .manage-ads-hero { align-items:flex-start; flex-direction:column; } .ad-detail-grid { grid-template-columns:1fr; } }
 </style>
+@endpush
 
-<div class="container">
-
-    <div class="row g-4">
-
-        <!-- LEFT: ADS LIST -->
-        <div class="col-md-7">
-
-            <div class="card ads-card p-3">
-                <h5 class="fw-bold mb-3">All Advertisements (Live API)</h5>
-
-                <select id="adsSelect" class="form-select form-select-lg">
-                    <option value="">Loading ads...</option>
-                </select>
-
-                <div class="mt-4 p-3 border rounded-3 bg-light">
-                    <div class="mini-info">Selected Ad Info</div>
-
-                    <div class="mt-2">
-                        <div><b>Pair:</b> <span id="pairText">---</span></div>
-                        <div><b>Min:</b> <span id="minText">---</span> | <b>Max:</b> <span id="maxText">---</span></div>
-                        <div><b>Price:</b> <span id="currentPrice">---</span></div>
-                        <div><b>Status:</b> <span id="statusText">---</span></div>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <div class="col-md-5">
-
-            <div class="card ads-card p-4 border-0 shadow-sm rounded-4">
-                <h5 class="fw-bold mb-4">Quick Price Update</h5>
-
-                <input type="hidden" id="adId">
-
-                <div class="form-group mb-4">
-                    <label class="form-label fw-semibold text-muted text-uppercase small mb-2">
-                        Set New Price
-                    </label>
-                    
-                    <div class="input-group input-group-lg shadow-sm rounded-3">
-                        <span class="input-group-text bg-white border-end-0 fs-3 fw-bold text-black-50">
-                            ₦
-                        </span>
-                        
-                        <input 
-                            type="number" 
-                            id="priceInput" 
-                            class="form-control border-start-0 ps-0 fast-input fs-2 fw-bolder text-dark"
-                            placeholder="0.00"
-                            style="box-shadow: none;" 
-                        >
-                    </div>
-                </div>
-
-                <button id="updateBtn" class="btn btn-lg w-100 mt-2 text-white fw-bold rounded-3 shadow-sm" style="background:#E37216;">
-                    Update Price
-                </button>
-
-                <div class="mt-3 text-muted small text-center">
-                    Updates are sent directly to the API.
-                </div>
-            </div>
-
+<div class="container-fluid px-0">
+    <div class="manage-ads-hero">
+        <div>
+            <div class="live-ad-badge mb-3">Live API</div>
+            <h2>Manage Advertisements</h2>
+            <p>Select, monitor, and update your active Bybit advertisements.</p>
         </div>
     </div>
 
     <div class="row g-4">
-
-        <!-- LEFT: ADS LIST -->
-        <div class="col-md-7">
-
-            <div class="card ads-card p-3">
-                <h5 class="fw-bold mb-3">Auto Select Update Price Ads (Live API)</h5>
-
-                <select id="autoselectUpdateAds" class="form-select form-select-lg">
-                    <option value="">Loading ads...</option>
-                </select>
-
-                <div class="mt-4 p-3 border rounded-3 bg-light">
-                    
+        <div class="col-xl-7">
+            <div class="card manage-ad-card">
+                <div class="card-header">
+                    <h5>Advertisement Details</h5>
+                    <span class="badge manage-ad-pill">Live API</span>
+                </div>
+                <div class="card-body">
+                    <label class="form-label" for="adsSelect">Select advertisement</label>
+                    <select id="adsSelect" class="form-select form-select-lg mb-4">
+                        <option value="">Loading ads...</option>
+                    </select>
+                    <input type="hidden" id="adId">
+                    <div class="ad-detail-grid">
+                        <div class="ad-detail"><small>Pair</small><strong id="pairText">---</strong></div>
+                        <div class="ad-detail"><small>Status</small><strong id="statusText">---</strong></div>
+                        <div class="ad-detail"><small>Current Price</small><strong id="currentPrice" class="text-success">---</strong></div>
+                        <div class="ad-detail"><small>Minimum</small><strong id="minText">---</strong></div>
+                        <div class="ad-detail"><small>Maximum</small><strong id="maxText">---</strong></div>
+                        <div class="ad-detail"><small>Selected Ad</small><strong id="adIdLabel">---</strong></div>
+                    </div>
                 </div>
             </div>
-
         </div>
 
-        
-    </div>
+        <div class="col-xl-5">
+            <div class="card manage-ad-card">
+                <div class="card-header">
+                    <h5>Quick Price Update</h5>
+                    <span class="badge manage-ad-pill">Instant</span>
+                </div>
+                <div class="card-body">
+                    <div class="price-update-panel p-3 mb-3">
+                        <label class="form-label small text-muted" for="priceInput">New price</label>
+                        <div class="input-group mb-3">
+                            <span class="input-group-text price-prefix">₦</span>
+                            <input type="number" id="priceInput" class="form-control price-input" placeholder="0.00">
+                        </div>
+                        <button id="updateBtn" type="button" class="btn price-update-button w-100">
+                            <i class="bi bi-arrow-repeat me-1"></i> Update Price
+                        </button>
+                    </div>
 
-    
+                    <div class="market-select-card p-3">
+                        <label class="form-label" for="autoselectUpdateAds">Select competitor price</label>
+                        <select id="autoselectUpdateAds" class="form-select form-select-lg">
+                            <option value="">Loading competitor prices...</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
-
-@endsection
 
 <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -321,10 +266,12 @@
             if (!ad) {
                 console.error("Ads not found", selectedId, adsData);
                 showToast("Ad not found", "error");
+                document.getElementById('adIdLabel').innerText = '---';
                 return;
             }
 
             adId.value = ad.id;
+            document.getElementById('adIdLabel').innerText = `#${ad.id}`;
 
             currentPrice.innerText = ad.price;
 
