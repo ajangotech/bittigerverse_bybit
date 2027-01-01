@@ -213,7 +213,7 @@ class RunMarkPaidAutomation extends Command
             }
 
             $automation->update([
-                'last_status' => 'success',
+                'last_status' => $failed > 0 ? 'error' : 'success',
                 'last_error' => $failed > 0
                     ? implode(' | ', array_slice($failureDetails, 0, 3))
                     : null,
